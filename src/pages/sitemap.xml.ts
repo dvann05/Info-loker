@@ -101,6 +101,21 @@ export async function GET() {
   );
   const latestSiteMod = latestIso([latestJobMod, latestNewsMod], buildNowIso);
 
+  const totalJobPages = Math.max(1, Math.ceil(validJobs.length / 18));
+  const totalNewsPages = Math.max(1, Math.ceil(validNews.length / 12));
+
+  const jobPaginationUrls = Array.from({ length: Math.max(0, totalJobPages - 1) }, (_, idx) => ({
+    loc: `${SITE_URL}/lowongan/page/${idx + 2}/`,
+    priority: "0.6",
+    lastmod: latestJobMod,
+  }));
+
+  const newsPaginationUrls = Array.from({ length: Math.max(0, totalNewsPages - 1) }, (_, idx) => ({
+    loc: `${SITE_URL}/berita/page/${idx + 2}/`,
+    priority: "0.6",
+    lastmod: latestNewsMod,
+  }));
+
   const urls: Array<{ loc: string; priority: string; lastmod?: string }> = [
     {
       loc: `${SITE_URL}/`,
@@ -112,11 +127,13 @@ export async function GET() {
       priority: "0.9",
       lastmod: latestJobMod,
     },
+    ...jobPaginationUrls,
     {
       loc: `${SITE_URL}/berita/`,
       priority: "0.9",
       lastmod: latestNewsMod,
     },
+    ...newsPaginationUrls,
     ...validJobs.map((job) => ({
       loc: `${SITE_URL}${getJobDetailPath(job.slug)}`,
       priority: "0.8",

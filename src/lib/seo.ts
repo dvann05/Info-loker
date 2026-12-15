@@ -41,8 +41,25 @@ export function toIsoOrUndefined(value: string | null | undefined): string | und
   return parsed.toISOString();
 }
 
+export function decodeHtmlEntities(value: string | null | undefined): string {
+  let text = value || "";
+  if (!text) return "";
+  for (let pass = 0; pass < 3; pass++) {
+    const next = text
+      .replace(/&amp;/gi, "&")
+      .replace(/&#0*39;|&apos;/gi, "'")
+      .replace(/&quot;|&#0*34;/gi, '"')
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&nbsp;/gi, " ");
+    if (next === text) break;
+    text = next;
+  }
+  return text;
+}
+
 export function cleanMetaText(value: string | null | undefined, maxLength = 160): string {
-  const cleaned = (value || "")
+  const cleaned = decodeHtmlEntities(value)
     .replace(/\\r\\n|\\n|\r|\n/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -67,6 +84,16 @@ export function formatSeoTitle(
     if (withDash.length <= maxLength) return withDash;
     const withPipe = `${cleanMain} | ${cleanSuffix}`;
     if (withPipe.length <= maxLength) return withPipe;
+  }
+  if (cleanMain.length < 32) {
+    const withBrand = `${cleanMain} | Info Loker Kita`;
+    if (withBrand.length <= maxLength) return withBrand;
+    if (cleanSuffix) {
+      const remaining = maxLength - cleanMain.length - 3;
+      if (remaining >= 10) {
+        return `${cleanMain} — ${cleanMetaText(cleanSuffix, remaining)}`;
+      }
+    }
   }
   if (cleanMain.length <= maxLength) return cleanMain;
   return cleanMetaText(cleanMain, maxLength);
@@ -239,25 +266,34 @@ export function buildJobPostingJsonLd(job: JobSchemaInput): Record<string, unkno
   }
 
   const descParts: string[] = [];
-  const mainDesc = (job.description || "").replace(/\\n/g, "\n").trim();
+  const mainDesc = decodeHtmlEntities(job.description || "").replace(/\\n/g, "\n").trim();
   if (mainDesc) {
     descParts.push(mainDesc);
   }
-  const reqList = Array.isArray(job.requirements) ? job.requirements.filter(Boolean) : [];
+  const reqList = Array.isArray(job.requirements)
+    ? job.requirements.map((item) => decodeHtmlEntities(item).trim()).filter(Boolean)
+    : [];
   if (reqList.length > 0) {
     descParts.push(`Persyaratan:\n- ${reqList.join("\n- ")}`);
   }
   if (job.benefits && job.benefits.trim()) {
-    descParts.push(`Benefit:\n${job.benefits.trim()}`);
+    descParts.push(`Benefit:\n${decodeHtmlEntities(job.benefits).trim()}`);
   }
-  const fullDescription = descParts.join("\n\n") || `Informasi lowongan kerja ${job.title} di ${job.company_name || "Indonesia"}.`;
+  const jobTitle = decodeHtmlEntities(job.title || "Lowongan Kerja").replace(/\s+/g, " ").trim();
+  const companyName = decodeHtmlEntities(job.company_name || "Perusahaan").replace(/\s+/g, " ").trim();
+  const fullDescription = descParts.join("\n\n") || `Informasi lowongan kerja ${jobTitle} di ${companyName}.`;
 
   const logoUrl = toRasterImageUrl(job.company_logo);
 
-  const jobTitle = (job.title || "Lowongan Kerja").trim();
-  const companyName = (job.company_name || "Perusahaan").trim();
-  const locality = (job.city || job.location || "Indonesia").trim();
-  const region = (job.province || job.city || "Indonesia").trim();
+  const normalizePlace = (val: string | null | undefined): string => {
+    const cleaned = decodeHtmlEntities(val || "").replace(/\s+/g, " ").trim();
+    if (!cleaned || /belum dicantumkan|tidak dicantumkan/i.test(cleaned)) {
+      return "";
+    }
+    return cleaned;
+  };
+  const locality = normalizePlace(job.city) || normalizePlace(job.location) || "Indonesia";
+  const region = normalizePlace(job.province) || normalizePlace(job.city) || "Indonesia";
 
   const schema: Record<string, unknown> = {
     "@context": "https://schema.org",
