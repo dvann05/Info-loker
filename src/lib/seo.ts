@@ -48,7 +48,40 @@ export function cleanMetaText(value: string | null | undefined, maxLength = 160)
     .trim();
   if (!cleaned) return "";
   if (cleaned.length <= maxLength) return cleaned;
-  return `${cleaned.slice(0, Math.max(0, maxLength - 1)).trimEnd()}…`;
+  const sliced = cleaned.slice(0, Math.max(0, maxLength - 1));
+  const lastSpace = sliced.lastIndexOf(" ");
+  const cut = lastSpace > Math.floor(maxLength * 0.6) ? sliced.slice(0, lastSpace) : sliced;
+  return `${cut.trimEnd()}…`;
+}
+
+export function formatSeoTitle(
+  mainText: string | null | undefined,
+  suffix = "Info Loker Kita",
+  maxLength = 60
+): string {
+  const cleanMain = cleanMetaText(mainText, 200);
+  const cleanSuffix = cleanMetaText(suffix, 60);
+  if (!cleanMain) return cleanSuffix || "Info Loker Kita";
+  if (cleanSuffix) {
+    const withDash = `${cleanMain} — ${cleanSuffix}`;
+    if (withDash.length <= maxLength) return withDash;
+    const withPipe = `${cleanMain} | ${cleanSuffix}`;
+    if (withPipe.length <= maxLength) return withPipe;
+  }
+  if (cleanMain.length <= maxLength) return cleanMain;
+  return cleanMetaText(cleanMain, maxLength);
+}
+
+export function ensureMinMetaDescription(
+  raw: string | null | undefined,
+  fallbackSuffix: string,
+  maxLength = 155,
+  minLength = 110
+): string {
+  const base = cleanMetaText(raw, maxLength);
+  if (base.length >= minLength) return base;
+  const combined = base ? `${base.replace(/[.…]+$/, "")}. ${fallbackSuffix.trim()}` : fallbackSuffix.trim();
+  return cleanMetaText(combined, maxLength);
 }
 
 export function toCanonicalUrl(pathname: string): string {
@@ -151,8 +184,14 @@ export interface JobSchemaInput {
 }
 
 export function buildJobPostingJsonLd(job: JobSchemaInput): Record<string, unknown> {
-  const rawMin = typeof job.salary_min === "number" && job.salary_min > 0 ? job.salary_min : null;
-  const rawMax = typeof job.salary_max === "number" && job.salary_max > 0 ? job.salary_max : null;
+  const rawMin =
+    typeof job.salary_min === "number" && Number.isFinite(job.salary_min) && job.salary_min > 0
+      ? Math.round(job.salary_min)
+      : null;
+  const rawMax =
+    typeof job.salary_max === "number" && Number.isFinite(job.salary_max) && job.salary_max > 0
+      ? Math.round(job.salary_max)
+      : null;
   let minSalary = rawMin;
   let maxSalary = rawMax;
   if (minSalary !== null && maxSalary !== null && minSalary > maxSalary) {
@@ -215,10 +254,15 @@ export function buildJobPostingJsonLd(job: JobSchemaInput): Record<string, unkno
 
   const logoUrl = toRasterImageUrl(job.company_logo);
 
+  const jobTitle = (job.title || "Lowongan Kerja").trim();
+  const companyName = (job.company_name || "Perusahaan").trim();
+  const locality = (job.city || job.location || "Indonesia").trim();
+  const region = (job.province || job.city || "Indonesia").trim();
+
   const schema: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "JobPosting",
-    title: job.title,
+    title: jobTitle,
     description: fullDescription,
     identifier: {
       "@type": "PropertyValue",
@@ -231,15 +275,15 @@ export function buildJobPostingJsonLd(job: JobSchemaInput): Record<string, unkno
     employmentType: mapEmploymentType(job.employment_type),
     hiringOrganization: {
       "@type": "Organization",
-      name: job.company_name || "Perusahaan",
+      name: companyName,
       ...(logoUrl ? { logo: logoUrl } : {}),
     },
     jobLocation: {
       "@type": "Place",
       address: {
         "@type": "PostalAddress",
-        addressLocality: job.city || job.location || "Indonesia",
-        addressRegion: job.province || job.city || "Indonesia",
+        addressLocality: locality,
+        addressRegion: region,
         addressCountry: "ID",
       },
     },

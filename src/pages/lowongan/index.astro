@@ -3,6 +3,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import { supabase } from "../../lib/supabase";
 import { formatJakartaDate, getJakartaToday, getJobDetailPath } from "../../lib/seo";
 
+const PAGE_SIZE = 18;
 const todayWib = getJakartaToday();
 let initialJobs: Array<{
   slug: string;
@@ -32,12 +33,18 @@ try {
     .gte("deadline", todayWib)
     .order("published_at", { ascending: false })
     .order("slug", { ascending: true })
-    .range(0, 8);
+    .range(0, PAGE_SIZE - 1);
   initialJobs = (data ?? []).filter((j) => Boolean(j.slug));
   initialTotal = count ?? initialJobs.length;
 } catch {
   initialJobs = [];
 }
+
+const totalInitialPages = Math.max(1, Math.ceil(initialTotal / PAGE_SIZE));
+const ssrPageNumbers = Array.from(
+  { length: Math.min(totalInitialPages, 5) },
+  (_, idx) => idx + 1
+);
 ---
 <BaseLayout
   title="Daftar Lowongan Kerja Terbaru | Info Loker Kita"
@@ -156,7 +163,29 @@ try {
         })}
       </div>
 
-      <nav id="pagination" class="pagination" aria-label="Navigasi halaman"></nav>
+      <nav id="pagination" class="pagination" aria-label="Navigasi halaman">
+        {totalInitialPages > 1 && (
+          <>
+            {ssrPageNumbers.map((pageNum) => (
+              <a
+                href={pageNum === 1 ? "/lowongan/" : `/lowongan/page/${pageNum}/`}
+                class={`pagination-link${pageNum === 1 ? " is-active" : ""}`}
+                aria-current={pageNum === 1 ? "page" : undefined}
+              >
+                {pageNum}
+              </a>
+            ))}
+            {totalInitialPages > 5 && (
+              <a href={`/lowongan/page/${totalInitialPages}/`} class="pagination-link">
+                {totalInitialPages}
+              </a>
+            )}
+            <a href="/lowongan/page/2/" class="pagination-link" rel="next">
+              Berikutnya →
+            </a>
+          </>
+        )}
+      </nav>
 
       <p class="back-home">
         <a href="/">← Kembali ke beranda</a>
@@ -237,7 +266,7 @@ try {
       deadline: string | null;
     };
 
-    const PAGE_SIZE = 9;
+    const PAGE_SIZE = 18;
     const form = document.querySelector<HTMLFormElement>("#search-form");
     const keywordInput = document.querySelector<HTMLInputElement>("#keyword");
     const provinceInput = document.querySelector<HTMLSelectElement>("#province");
@@ -267,6 +296,11 @@ try {
       const province = (provinceInput?.value || "").trim() || initialProvince;
       const city = (cityInput?.value || "").trim() || initialCity;
       const district = (districtInput?.value || "").trim() || initialDistrict;
+
+      const hasAnyFilter = Boolean(keyword || province || city || district);
+      if (!hasAnyFilter) {
+        return page > 1 ? `/lowongan/page/${page}/` : "/lowongan/";
+      }
 
       if (page > 1) params.set("page", String(page));
       if (keyword) params.set("q", keyword);
@@ -569,8 +603,7 @@ try {
     const hasSsr = jobList?.dataset.ssr === "1";
 
     if (!hasFilters && currentPage === 1 && hasSsr) {
-      const ssrTotal = Number(jobList?.dataset.total || "0");
-      renderPagination(Math.ceil(ssrTotal / PAGE_SIZE));
+      // Gunakan navigasi paginasi statis SSR yang sudah merender link /lowongan/page/2/ dst.
     } else {
       void loadJobs();
     }

@@ -7,8 +7,10 @@ import {
   SITE_URL,
   buildBreadcrumbJsonLd,
   cleanMetaText,
+  ensureMinMetaDescription,
   fetchAllSupabaseRows,
   formatJakartaDate,
+  formatSeoTitle,
   getNewsDetailPath,
   serializeJsonLd,
   toCanonicalUrl,
@@ -197,7 +199,18 @@ const sourceUrl = validUrl(article?.source_url ?? null);
 const formattedDate = formatJakartaDate(article?.published_at);
 const canonicalUrl = slug ? `${SITE_URL}${getNewsDetailPath(slug)}` : toCanonicalUrl(Astro.url.pathname);
 const schemaImageUrl = toRasterImageUrl(imageUrl) || DEFAULT_OG_IMAGE;
-const metaDescription = cleanMetaText(article?.excerpt || article?.title, 160) || article?.title || "";
+const metaDescription = ensureMinMetaDescription(
+  article?.excerpt || article?.title,
+  "Baca selengkapnya berita dunia kerja, industri, dan karier terbaru di Info Loker Kita.",
+  155,
+  110
+);
+const seoTitle = formatSeoTitle(article?.title, "Info Loker Kita", 60);
+const publishedIso =
+  toIsoOrUndefined(article?.published_at) ||
+  toIsoOrUndefined(article?.updated_at) ||
+  new Date().toISOString();
+const modifiedIso = toIsoOrUndefined(article?.updated_at) || publishedIso;
 
 const articleSchema = article ? {
   "@context": "https://schema.org",
@@ -206,15 +219,16 @@ const articleSchema = article ? {
     "@type": "WebPage",
     "@id": canonicalUrl,
   },
-  headline: article.title,
+  headline: cleanMetaText(article.title, 110),
   description: metaDescription,
   image: [schemaImageUrl],
-  datePublished: toIsoOrUndefined(article.published_at),
-  dateModified: toIsoOrUndefined(article.updated_at || article.published_at),
+  datePublished: publishedIso,
+  dateModified: modifiedIso,
   inLanguage: "id-ID",
   author: {
     "@type": "Organization",
-    name: article.source_name || "Info Loker Kita"
+    name: article.source_name || "Info Loker Kita",
+    url: `${SITE_URL}/`,
   },
   publisher: {
     "@type": "Organization",
@@ -235,7 +249,7 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
 
 {article && !error ? (
   <BaseLayout
-    title={`${article.title} — Info Loker Kita`}
+    title={seoTitle}
     description={metaDescription}
     ogImage={schemaImageUrl}
     ogType="article"

@@ -1,0 +1,275 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { supabase } from "../../../lib/supabase";
+import {
+  fetchAllSupabaseRows,
+  formatJakartaDate,
+  getNewsDetailPath,
+} from "../../../lib/seo";
+
+export const prerender = true;
+
+interface NewsItem {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  category: string;
+  image_url: string | null;
+  image_alt: string | null;
+  source_name: string | null;
+  published_at: string | null;
+}
+
+export async function getStaticPaths() {
+  const PAGE_SIZE = 12;
+
+  const rows = await fetchAllSupabaseRows<NewsItem>((from, to) =>
+    supabase
+      .from("news")
+      .select(
+        "slug,title,excerpt,category,image_url,image_alt,source_name,published_at"
+      )
+      .eq("status", "published")
+      .not("slug", "is", null)
+      .order("published_at", { ascending: false })
+      .order("slug", { ascending: true })
+      .range(from, to)
+  );
+
+  const seen = new Set<string>();
+  const uniqueNews = rows.filter((item) => {
+    const slug = (item.slug || "").trim();
+    if (!slug || seen.has(slug)) return false;
+    seen.add(slug);
+    return true;
+  });
+
+  const totalNews = uniqueNews.length;
+  const totalPages = Math.max(1, Math.ceil(totalNews / PAGE_SIZE));
+  const paths = [];
+
+  for (let pageNum = 2; pageNum <= totalPages; pageNum++) {
+    const start = (pageNum - 1) * PAGE_SIZE;
+    const articles = uniqueNews.slice(start, start + PAGE_SIZE);
+    paths.push({
+      params: { page: String(pageNum) },
+      props: {
+        articles,
+        currentPage: pageNum,
+        totalPages,
+        totalNews,
+      },
+    });
+  }
+
+  return paths;
+}
+
+const { articles, currentPage, totalPages, totalNews } = Astro.props as {
+  articles: NewsItem[];
+  currentPage: number;
+  totalPages: number;
+  totalNews: number;
+};
+
+const pageUrl = (p: number) => (p <= 1 ? "/berita/" : `/berita/page/${p}/`);
+const prevUrl = pageUrl(currentPage - 1);
+const nextUrl = currentPage < totalPages ? pageUrl(currentPage + 1) : null;
+
+const windowStart = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+const windowEnd = Math.min(totalPages, windowStart + 4);
+const visiblePages = Array.from(
+  { length: windowEnd - windowStart + 1 },
+  (_, idx) => windowStart + idx
+);
+
+const pageTitle = `Berita Dunia Kerja — Hal ${currentPage} | Info Loker Kita`;
+const pageDescription = `Arsip berita dunia kerja, industri, ekonomi, dan tips karier halaman ${currentPage} dari ${totalPages} (${totalNews} artikel terbit) di Info Loker Kita.`;
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonical={`/berita/page/${currentPage}/`}
+>
+  <Fragment slot="head">
+    <link rel="prev" href={`https://infolokerkita.web.id${prevUrl}`} />
+    {nextUrl && <link rel="next" href={`https://infolokerkita.web.id${nextUrl}`} />}
+  </Fragment>
+
+  <header class="site-header">
+    <div class="container navbar">
+      <a class="brand" href="/" aria-label="Info Loker Kita beranda">
+        <img src="/favicon.svg" alt="Logo Info Loker Kita" width="34" height="34" class="brand-logo-icon" />
+        <span>Info Loker <span>Kita</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="/">Beranda</a>
+        <a href="/lowongan/">Lowongan</a>
+        <a href="/berita/">Berita</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container">
+      <header class="news-intro">
+        <h1>Berita Dunia Kerja — Halaman {currentPage}</h1>
+        <p>
+          Menampilkan arsip berita halaman {currentPage} dari {totalPages} ({totalNews} artikel).{" "}
+          <a href="/berita/">Kembali ke berita terbaru →</a>
+        </p>
+      </header>
+
+      <div class="news-grid">
+        {articles.map((article) => (
+          <article class="news-card">
+            {article.image_url ? (
+              <div class="news-image-wrapper">
+                <img
+                  src={article.image_url}
+                  alt={article.image_alt || article.title}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+            ) : (
+              <div class="news-image-placeholder">📰</div>
+            )}
+            <div class="news-card-body">
+              <span class="news-category">{article.category}</span>
+              <h2 class="news-card-title">
+                <a href={getNewsDetailPath(article.slug)}>{article.title}</a>
+              </h2>
+              <time class="news-date" datetime={article.published_at ?? undefined}>
+                {formatJakartaDate(article.published_at)}
+              </time>
+              {article.excerpt && <p class="news-excerpt">{article.excerpt}</p>}
+              {article.source_name && <p class="news-source">Sumber: {article.source_name}</p>}
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <nav class="pagination" aria-label="Navigasi halaman berita">
+        <a href={prevUrl} class="pagination-link" rel="prev">← Sebelumnya</a>
+        {windowStart > 1 && (
+          <a href={pageUrl(1)} class="pagination-link">1</a>
+        )}
+        {visiblePages.map((p) => (
+          <a
+            href={pageUrl(p)}
+            class={`pagination-link${p === currentPage ? " is-active" : ""}`}
+            aria-current={p === currentPage ? "page" : undefined}
+          >
+            {p}
+          </a>
+        ))}
+        {windowEnd < totalPages && (
+          <a href={pageUrl(totalPages)} class="pagination-link">{totalPages}</a>
+        )}
+        {nextUrl && (
+          <a href={nextUrl} class="pagination-link" rel="next">Berikutnya →</a>
+        )}
+      </nav>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .news-intro {
+    margin-bottom: 24px;
+  }
+
+  .news-intro h1 {
+    margin: 0 0 8px;
+  }
+
+  .news-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+
+  .news-card {
+    background: var(--card, #fff);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .news-image-wrapper {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #f1f5f9;
+  }
+
+  .news-image-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .news-image-placeholder {
+    aspect-ratio: 16 / 9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    background: #f1f5f9;
+  }
+
+  .news-card-body {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+  }
+
+  .news-category {
+    display: inline-block;
+    align-self: flex-start;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--primary, #0b6bcb);
+    text-transform: uppercase;
+  }
+
+  .news-card-title {
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.4;
+  }
+
+  .news-card-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .news-card-title a:hover {
+    color: var(--primary, #0b6bcb);
+  }
+
+  .news-date {
+    font-size: 0.82rem;
+    color: var(--muted, #64748b);
+  }
+
+  .news-excerpt {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--muted, #475569);
+  }
+
+  .news-source {
+    margin: auto 0 0;
+    font-size: 0.8rem;
+    color: var(--muted, #64748b);
+  }
+</style>

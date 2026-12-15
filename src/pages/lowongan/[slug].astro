@@ -4,9 +4,10 @@ import { supabase } from "../../lib/supabase";
 import {
   buildBreadcrumbJsonLd,
   buildJobPostingJsonLd,
-  cleanMetaText,
+  ensureMinMetaDescription,
   fetchAllSupabaseRows,
   formatJakartaDate,
+  formatSeoTitle,
   getJakartaToday,
   getJobDetailPath,
   serializeJsonLd,
@@ -34,26 +35,74 @@ export async function getStaticPaths() {
   );
 
   const seen = new Set<string>();
-  return data
-    .filter((job) => {
-      const slug = (job.slug || "").trim();
-      if (!slug || seen.has(slug)) return false;
-      seen.add(slug);
-      return true;
-    })
-    .map((job) => ({
+  const uniqueJobs = data.filter((job) => {
+    const slug = (job.slug || "").trim();
+    if (!slug || seen.has(slug)) return false;
+    seen.add(slug);
+    return true;
+  });
+
+  return uniqueJobs.map((job, idx) => {
+    const relatedJobs: Array<{
+      slug: string;
+      title: string;
+      company_name: string | null;
+      location: string | null;
+      employment_type: string | null;
+    }> = [];
+    const total = uniqueJobs.length;
+    if (total > 1) {
+      // Ambil 3 lowongan berikutnya + 3 lowongan dari provinsi yang sama / sekitar agar graf internal link merata
+      const picked = new Set<string>([job.slug]);
+      const sameProvince = job.province
+        ? uniqueJobs.filter((j) => j.slug !== job.slug && j.province === job.province).slice(0, 3)
+        : [];
+      for (const item of sameProvince) {
+        if (!picked.has(item.slug)) {
+          picked.add(item.slug);
+          relatedJobs.push({
+            slug: item.slug,
+            title: item.title,
+            company_name: item.company_name,
+            location: item.location,
+            employment_type: item.employment_type,
+          });
+        }
+      }
+      for (let offset = 1; offset < total && relatedJobs.length < 6; offset++) {
+        const candidate = uniqueJobs[(idx + offset) % total];
+        if (!picked.has(candidate.slug)) {
+          picked.add(candidate.slug);
+          relatedJobs.push({
+            slug: candidate.slug,
+            title: candidate.title,
+            company_name: candidate.company_name,
+            location: candidate.location,
+            employment_type: candidate.employment_type,
+          });
+        }
+      }
+    }
+
+    return {
       params: { slug: job.slug },
-      props: { job },
-    }));
+      props: { job, relatedJobs },
+    };
+  });
 }
 
-const { job } = Astro.props;
+const { job, relatedJobs = [] } = Astro.props;
 
-const title = `${job.title} — ${job.company_name || "Info Loker Kita"}`;
+const title = formatSeoTitle(job.title, job.company_name || "Info Loker Kita", 60);
 const cleanDescription = (job.description || `Informasi lowongan ${job.title}.`)
   .replace(/\\n/g, "\n")
   .trim();
-const description = cleanMetaText(cleanDescription, 160) || `Informasi lowongan kerja ${job.title}.`;
+const description = ensureMinMetaDescription(
+  cleanDescription,
+  `Lowongan kerja ${job.title} di ${job.company_name || "Indonesia"} (${job.location || job.city || "Indonesia"}). Cek syarat dan link pendaftaran resmi di Info Loker Kita.`,
+  155,
+  110
+);
 
 const jobSchema = buildJobPostingJsonLd(job);
 const breadcrumbSchema = buildBreadcrumbJsonLd([
@@ -180,7 +229,28 @@ const salaryText = hasSalary
         </div>
       </article>
 
-      <p><a href="/lowongan/">← Kembali ke daftar lowongan</a></p>
+      {relatedJobs.length > 0 && (
+        <section class="related-jobs" aria-labelledby="related-jobs-heading">
+          <h2 id="related-jobs-heading">Lowongan Kerja Terkait Lainnya</h2>
+          <div class="related-jobs-grid">
+            {relatedJobs.map((item: {
+              slug: string;
+              title: string;
+              company_name: string | null;
+              location: string | null;
+              employment_type: string | null;
+            }) => (
+              <a href={getJobDetailPath(item.slug)} class="related-job-card">
+                <strong>{item.title}</strong>
+                <span>{item.company_name || "Perusahaan"}</span>
+                <small>📍 {item.location || "Indonesia"} · {item.employment_type || "Penuh Waktu"}</small>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <p class="back-link"><a href="/lowongan/">← Kembali ke daftar lowongan</a></p>
     </div>
   </main>
 </BaseLayout>
@@ -248,5 +318,60 @@ const salaryText = hasSalary
     flex-wrap: wrap;
     gap: 12px;
     margin-top: 24px;
+  }
+
+  .related-jobs {
+    max-width: 900px;
+    margin: 28px auto 18px;
+  }
+
+  .related-jobs h2 {
+    font-size: 1.15rem;
+    margin: 0 0 14px;
+  }
+
+  .related-jobs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 12px;
+  }
+
+  .related-job-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    background: var(--card, #fff);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 12px;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color 0.2s ease, transform 0.15s ease;
+  }
+
+  .related-job-card:hover {
+    border-color: var(--primary, #0b6bcb);
+    transform: translateY(-2px);
+  }
+
+  .related-job-card strong {
+    font-size: 0.95rem;
+    color: var(--primary, #0b6bcb);
+    line-height: 1.35;
+  }
+
+  .related-job-card span {
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .related-job-card small {
+    font-size: 0.8rem;
+    color: var(--muted, #64748b);
+  }
+
+  .back-link {
+    max-width: 900px;
+    margin: 16px auto 0;
   }
 </style>

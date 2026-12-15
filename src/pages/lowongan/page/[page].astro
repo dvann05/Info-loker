@@ -1,0 +1,223 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { supabase } from "../../../lib/supabase";
+import {
+  fetchAllSupabaseRows,
+  formatJakartaDate,
+  getJakartaToday,
+  getJobDetailPath,
+} from "../../../lib/seo";
+
+export const prerender = true;
+
+interface JobItem {
+  slug: string;
+  title: string;
+  company_name: string | null;
+  company_logo: string | null;
+  location: string | null;
+  employment_type: string | null;
+  description: string | null;
+  source_url: string | null;
+  apply_url: string | null;
+  published_at: string | null;
+}
+
+export async function getStaticPaths() {
+  const PAGE_SIZE = 18;
+  const todayWib = getJakartaToday();
+
+  const rows = await fetchAllSupabaseRows<JobItem>((from, to) =>
+    supabase
+      .from("jobs")
+      .select(
+        "slug,title,company_name,company_logo,location,employment_type,description,source_url,apply_url,published_at"
+      )
+      .eq("status", "published")
+      .not("slug", "is", null)
+      .not("published_at", "is", null)
+      .not("deadline", "is", null)
+      .gte("deadline", todayWib)
+      .order("published_at", { ascending: false })
+      .order("slug", { ascending: true })
+      .range(from, to)
+  );
+
+  const seen = new Set<string>();
+  const uniqueJobs = rows.filter((job) => {
+    const slug = (job.slug || "").trim();
+    if (!slug || seen.has(slug)) return false;
+    seen.add(slug);
+    return true;
+  });
+
+  const totalJobs = uniqueJobs.length;
+  const totalPages = Math.max(1, Math.ceil(totalJobs / PAGE_SIZE));
+  const paths = [];
+
+  for (let pageNum = 2; pageNum <= totalPages; pageNum++) {
+    const start = (pageNum - 1) * PAGE_SIZE;
+    const jobs = uniqueJobs.slice(start, start + PAGE_SIZE);
+    paths.push({
+      params: { page: String(pageNum) },
+      props: {
+        jobs,
+        currentPage: pageNum,
+        totalPages,
+        totalJobs,
+      },
+    });
+  }
+
+  return paths;
+}
+
+const { jobs, currentPage, totalPages, totalJobs } = Astro.props as {
+  jobs: JobItem[];
+  currentPage: number;
+  totalPages: number;
+  totalJobs: number;
+};
+
+const pageUrl = (p: number) => (p <= 1 ? "/lowongan/" : `/lowongan/page/${p}/`);
+const prevUrl = pageUrl(currentPage - 1);
+const nextUrl = currentPage < totalPages ? pageUrl(currentPage + 1) : null;
+
+const windowStart = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
+const windowEnd = Math.min(totalPages, windowStart + 4);
+const visiblePages = Array.from(
+  { length: windowEnd - windowStart + 1 },
+  (_, idx) => windowStart + idx
+);
+
+const pageTitle = `Lowongan Kerja Terbaru — Hal ${currentPage} | Info Loker Kita`;
+const pageDescription = `Daftar lowongan kerja terbaru halaman ${currentPage} dari ${totalPages} (${totalJobs} lowongan aktif) di Info Loker Kita. Cek posisi, perusahaan, lokasi, dan link pendaftaran resmi.`;
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonical={`/lowongan/page/${currentPage}/`}
+>
+  <Fragment slot="head">
+    <link rel="prev" href={`https://infolokerkita.web.id${prevUrl}`} />
+    {nextUrl && <link rel="next" href={`https://infolokerkita.web.id${nextUrl}`} />}
+  </Fragment>
+
+  <header class="site-header">
+    <div class="container navbar">
+      <a class="brand" href="/" aria-label="Info Loker Kita beranda">
+        <img src="/favicon.svg" alt="Logo Info Loker Kita" width="34" height="34" class="brand-logo-icon" />
+        <span>Info Loker <span>Kita</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="/">Beranda</a>
+        <a href="/lowongan/">Lowongan</a>
+        <a href="/berita/">Berita</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container">
+      <div class="section-heading">
+        <div>
+          <h1>Daftar lowongan kerja — Halaman {currentPage}</h1>
+          <p>
+            Menampilkan halaman {currentPage} dari {totalPages} ({totalJobs} lowongan aktif).{" "}
+            <a href="/lowongan/">Buka pencarian & filter lokasi →</a>
+          </p>
+        </div>
+      </div>
+
+      <div class="job-grid">
+        {jobs.map((job) => {
+          const cleanDesc = (job.description || "")
+            .replace(/\\n/g, "\n")
+            .replace(/\n{3,}/g, "\n\n")
+            .trim();
+          const snippet = cleanDesc.length > 140 ? `${cleanDesc.slice(0, 140).trimEnd()}…` : cleanDesc;
+          const initials = (job.company_name || "PT")
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((w) => w[0])
+            .join("")
+            .toUpperCase();
+          return (
+            <article class="job-card">
+              <div class="job-company">
+                <div class="company-logo">
+                  {job.company_logo ? (
+                    <img
+                      src={job.company_logo}
+                      alt={`Logo ${job.company_name || "perusahaan"}`}
+                      width="40"
+                      height="40"
+                      loading="lazy"
+                      decoding="async"
+                      referrerpolicy="no-referrer"
+                    />
+                  ) : (
+                    initials
+                  )}
+                </div>
+                <span>{job.company_name || "Perusahaan tidak diketahui"}</span>
+              </div>
+              <h2><a href={getJobDetailPath(job.slug)}>{job.title}</a></h2>
+              <div class="job-meta-row">
+                <span class="job-badge job-badge-location">📍 {job.location || "Indonesia"}</span>
+                <span class="job-badge job-badge-type">{job.employment_type || "Penuh Waktu"}</span>
+                {job.published_at && (
+                  <span class="job-badge job-badge-date">
+                    ⏱ {formatJakartaDate(job.published_at, { day: "numeric", month: "short", year: "numeric" })}
+                  </span>
+                )}
+              </div>
+              <p class="job-description">{snippet}</p>
+              <div class="job-card-actions">
+                <a href={getJobDetailPath(job.slug)} class="job-source">Lihat detail →</a>
+                {job.source_url && (
+                  <a href={job.source_url} target="_blank" rel="nofollow noopener noreferrer" class="job-source job-source-muted">
+                    Sumber resmi ↗
+                  </a>
+                )}
+                {job.apply_url && (
+                  <a href={job.apply_url} target="_blank" rel="nofollow noopener noreferrer" class="btn btn-primary">
+                    Lamar ↗
+                  </a>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <nav class="pagination" aria-label="Navigasi halaman lowongan">
+        <a href={prevUrl} class="pagination-link" rel="prev">← Sebelumnya</a>
+        {windowStart > 1 && (
+          <a href={pageUrl(1)} class="pagination-link">1</a>
+        )}
+        {visiblePages.map((p) => (
+          <a
+            href={pageUrl(p)}
+            class={`pagination-link${p === currentPage ? " is-active" : ""}`}
+            aria-current={p === currentPage ? "page" : undefined}
+          >
+            {p}
+          </a>
+        ))}
+        {windowEnd < totalPages && (
+          <a href={pageUrl(totalPages)} class="pagination-link">{totalPages}</a>
+        )}
+        {nextUrl && (
+          <a href={nextUrl} class="pagination-link" rel="next">Berikutnya →</a>
+        )}
+      </nav>
+
+      <p class="back-home">
+        <a href="/lowongan/">← Kembali ke halaman 1 lowongan</a>
+      </p>
+    </div>
+  </main>
+</BaseLayout>
