@@ -6,19 +6,7 @@ on:
       - main
     paths-ignore:
       - "**.md"
-      - "automation/logs/**"
-      - "automation/ai_company/reports/**"
   workflow_dispatch:
-    inputs:
-      run_karirhub_import:
-        description: "Jalankan impor Karirhub sebelum deploy"
-        required: false
-        default: false
-        type: boolean
-  workflow_call:
-  # Jadwal impor lama 05:30 WIB dinonaktifkan agar hemat kuota & hanya mengikuti jadwal AI Company:
-  # - 05:00 WIB (1x/hari): 3-5 Loker Perusahaan Bonafit
-  # - 07:00, 12:00, 17:00 WIB (3x/hari): Berita Industri SEO
 
 permissions:
   contents: read
@@ -28,31 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  import-karirhub:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_karirhub_import == true
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Import lowongan Karirhub & arsipkan kedaluwarsa
-        run: python automation/sources/karirhub_import.py
-        env:
-          SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-
   deploy:
-    needs: [import-karirhub]
-    if: >-
-      always() &&
-      (needs.import-karirhub.result == 'success' || needs.import-karirhub.result == 'skipped') &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call' || github.event_name == 'schedule')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
