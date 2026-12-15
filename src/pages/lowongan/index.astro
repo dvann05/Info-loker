@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
 import { supabase } from "../../lib/supabase";
 import { formatJakartaDate, getJakartaToday, getJobDetailPath } from "../../lib/seo";
 
@@ -193,56 +194,7 @@ const ssrPageNumbers = Array.from(
     </div>
   </main>
 
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-columns">
-        <div class="footer-col brand-col">
-          <a class="brand" href="/" aria-label="Info Loker Kita beranda">
-            <img src="/favicon.svg" alt="Logo Info Loker Kita" width="34" height="34" class="brand-logo-icon" />
-            <span>Info Loker <span>Kita</span></span>
-          </a>
-          <p class="footer-description">
-            Info Loker Kita adalah portal informasi lowongan kerja resmi di Indonesia. Transparan, aman, dan 100% bebas biaya pungutan.
-          </p>
-          <div class="footer-badge">🛡️ Bebas Pungutan Biaya 100%</div>
-        </div>
-
-        <div class="footer-col">
-          <h4>Navigasi Portal</h4>
-          <ul class="footer-nav-list">
-            <li><a href="/">Beranda Utama</a></li>
-            <li><a href="/lowongan/">Daftar Lowongan Kerja</a></li>
-            <li><a href="/berita/">Berita Dunia Kerja</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-col">
-          <h4>Kategori Lowongan</h4>
-          <ul class="footer-nav-list">
-            <li><a href="/lowongan/?q=Operator">Operator Produksi</a></li>
-            <li><a href="/lowongan/?q=Gudang">Logistik & Gudang</a></li>
-            <li><a href="/lowongan/?q=Admin">Administrasi Kantor</a></li>
-            <li><a href="/lowongan/?q=Sales">Ritel & Pemasaran</a></li>
-          </ul>
-        </div>
-
-        <div class="footer-col">
-          <h4>Verifikasi & Regulasi</h4>
-          <p class="footer-text-muted">
-            Info Loker Kita tidak pernah memungut biaya apapun dari pelamar kerja. Waspadai penipuan rekrutmen berbayar.
-          </p>
-          <a href="https://kemnaker.go.id" target="_blank" rel="noopener noreferrer" class="footer-external-link">
-            Situs Resmi Kemnaker RI ↗
-          </a>
-        </div>
-      </div>
-
-      <div class="footer-bottom">
-        <p>© {new Date().getFullYear()} Info Loker Kita. Hak cipta dilindungi.</p>
-        <p>Informasi bersumber dari portal resmi rekrutmen perusahaan dan Karirhub Kemnaker.</p>
-      </div>
-    </div>
-  </footer>
+  <SiteFooter />
 
   <script>
     import { supabase } from "../../lib/supabase";

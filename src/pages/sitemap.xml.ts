@@ -123,6 +123,26 @@ export async function GET() {
       lastmod: latestSiteMod,
     },
     {
+      loc: `${SITE_URL}/tentang/`,
+      priority: "0.5",
+      lastmod: latestSiteMod,
+    },
+    {
+      loc: `${SITE_URL}/kebijakan-privasi/`,
+      priority: "0.4",
+      lastmod: latestSiteMod,
+    },
+    {
+      loc: `${SITE_URL}/disclaimer/`,
+      priority: "0.4",
+      lastmod: latestSiteMod,
+    },
+    {
+      loc: `${SITE_URL}/kontak/`,
+      priority: "0.5",
+      lastmod: latestSiteMod,
+    },
+    {
       loc: `${SITE_URL}/lowongan/`,
       priority: "0.9",
       lastmod: latestJobMod,

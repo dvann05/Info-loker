@@ -1,0 +1,76 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
+import { buildBreadcrumbJsonLd, serializeJsonLd } from "../../lib/seo";
+
+const breadcrumbSchema = buildBreadcrumbJsonLd([
+  { name: "Beranda", url: "/" },
+  { name: "Kontak", url: "/kontak/" },
+]);
+---
+
+<BaseLayout
+  title="Kontak & Laporan — Info Loker Kita"
+  description="Hubungi tim pengelola Info Loker Kita untuk melaporkan lowongan mencurigakan, permintaan koreksi atau penghapusan konten, serta kerja sama informasi karier."
+  canonical="/kontak/"
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={serializeJsonLd(breadcrumbSchema)} />
+  </Fragment>
+
+  <header class="site-header">
+    <div class="container navbar">
+      <a class="brand" href="/" aria-label="Info Loker Kita beranda">
+        <img src="/favicon.svg" alt="Logo Info Loker Kita" width="34" height="34" class="brand-logo-icon" />
+        <span>Info Loker <span>Kita</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="/">Beranda</a>
+        <a href="/lowongan/">Lowongan</a>
+        <a href="/berita/">Berita</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container legal-page">
+      <nav class="legal-breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Beranda</a> / <span aria-current="page">Kontak</span>
+      </nav>
+
+      <article class="legal-card">
+        <h1>Kontak &amp; Laporan</h1>
+        <p>
+          Kami sangat menghargai masukan dari pencari kerja maupun perwakilan perusahaan. Anda dapat menghubungi pengelola <strong>Info Loker Kita</strong> untuk keperluan berikut:
+        </p>
+
+        <ul>
+          <li><strong>Laporan Lowongan Mencurigakan / Penipuan:</strong> Sertakan URL halaman lowongan di <code>infolokerkita.web.id</code> dan alasan laporan agar segera kami tinjau dan turunkan.</li>
+          <li><strong>Permintaan Koreksi / Penghapusan Data Perusahaan:</strong> Khusus perwakilan HRD atau pemilik merek resmi yang ingin memperbarui atau menghapus daftar lowongan.</li>
+          <li><strong>Saran &amp; Pertanyaan Umum:</strong> Masukan untuk peningkatan kualitas portal.</li>
+        </ul>
+
+        <h2>Kanal Komunikasi Resmi</h2>
+        <p>
+          Email redaksi &amp; pengelola: <a href="mailto:redaksi@infolokerkita.web.id"><strong>redaksi@infolokerkita.web.id</strong></a>
+        </p>
+        <p>
+          <em>Catatan: Info Loker Kita tidak menerima berkas lamaran kerja (CV) melalui email ini. Silakan kirim lamaran langsung melalui tautan pendaftaran resmi yang tercantum di masing-masing halaman lowongan.</em>
+        </p>
+      </article>
+    </div>
+  </main>
+
+  <SiteFooter />
+</BaseLayout>
+
+<style>
+  .legal-page { max-width: 860px; margin: 0 auto; }
+  .legal-breadcrumbs { font-size: 0.88rem; color: var(--muted, #64748b); margin-bottom: 14px; }
+  .legal-breadcrumbs a { color: var(--primary, #0b6bcb); text-decoration: none; font-weight: 600; }
+  .legal-card { background: var(--card, #fff); border: 1px solid var(--border, #e2e8f0); border-radius: 14px; padding: 28px; line-height: 1.75; }
+  .legal-card h1 { margin-top: 0; font-size: 1.75rem; }
+  .legal-card h2 { margin-top: 24px; font-size: 1.2rem; }
+  .legal-card ul { padding-left: 20px; }
+  .legal-card li { margin-bottom: 8px; }
+</style>

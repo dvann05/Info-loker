@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
 import { supabase } from "../../lib/supabase";
 import { formatJakartaDate, getNewsDetailPath } from "../../lib/seo";
 
@@ -120,9 +121,9 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
               )}
               <div class="news-card-body">
                 <span class="news-category">{article.category}</span>
-                <h3 class="news-card-title">
+                <h2 class="news-card-title">
                   <a href={getNewsDetailPath(article.slug)}>{article.title}</a>
-                </h3>
+                </h2>
                 <time class="news-date" datetime={article.published_at ?? undefined}>
                   {formatJakartaDate(article.published_at)}
                 </time>
@@ -161,6 +162,8 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
       </section>
     </div>
   </main>
+
+  <SiteFooter />
 </BaseLayout>
 
 <script>
@@ -242,7 +245,7 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
     const body = createEl("div", "news-card-body");
     body.appendChild(createEl("span", "news-category", article.category));
 
-    const title = createEl("h3", "news-card-title");
+    const title = createEl("h2", "news-card-title");
     const titleLink = document.createElement("a");
     titleLink.href = `/berita/${encodeURIComponent(article.slug)}/`;
     titleLink.textContent = article.title;

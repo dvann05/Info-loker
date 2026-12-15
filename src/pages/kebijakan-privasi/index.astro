@@ -1,0 +1,83 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
+import { buildBreadcrumbJsonLd, serializeJsonLd } from "../../lib/seo";
+
+const breadcrumbSchema = buildBreadcrumbJsonLd([
+  { name: "Beranda", url: "/" },
+  { name: "Kebijakan Privasi", url: "/kebijakan-privasi/" },
+]);
+---
+
+<BaseLayout
+  title="Kebijakan Privasi — Info Loker Kita"
+  description="Kebijakan privasi Info Loker Kita mengenai pengumpulan data log kunjungan, penggunaan cookie iklan Google AdSense, analitik, dan perlindungan privasi pengunjung."
+  canonical="/kebijakan-privasi/"
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={serializeJsonLd(breadcrumbSchema)} />
+  </Fragment>
+
+  <header class="site-header">
+    <div class="container navbar">
+      <a class="brand" href="/" aria-label="Info Loker Kita beranda">
+        <img src="/favicon.svg" alt="Logo Info Loker Kita" width="34" height="34" class="brand-logo-icon" />
+        <span>Info Loker <span>Kita</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="/">Beranda</a>
+        <a href="/lowongan/">Lowongan</a>
+        <a href="/berita/">Berita</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container legal-page">
+      <nav class="legal-breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Beranda</a> / <span aria-current="page">Kebijakan Privasi</span>
+      </nav>
+
+      <article class="legal-card">
+        <h1>Kebijakan Privasi</h1>
+        <p>
+          Privasi pengunjung sangat penting bagi <strong>Info Loker Kita</strong> (<code>https://infolokerkita.web.id</code>). Dokumen ini menjelaskan jenis informasi yang dikumpulkan saat Anda mengakses situs kami serta bagaimana informasi tersebut digunakan.
+        </p>
+
+        <h2>1. Informasi yang Kami Kumpulkan</h2>
+        <p>
+          Kami tidak meminta pendaftaran akun maupun mengumpulkan data pribadi sensitif seperti KTP, CV, atau nomor rekening di situs ini. Saat Anda mengakses situs, sistem mencatat informasi teknis standar seperti halaman yang dikunjungi, sumber rujukan (referrer), jenis perangkat, dan waktu akses untuk pemantauan performa layanan.
+        </p>
+
+        <h2>2. Cookie &amp; Layanan Iklan Pihak Ketiga</h2>
+        <p>
+          Info Loker Kita menggunakan layanan periklanan pihak ketiga seperti <strong>Google AdSense</strong> dan mitra iklan lainnya untuk membantu membiayai operasional situs. Penyedia pihak ketiga dapat menggunakan cookie untuk menayangkan iklan berdasarkan kunjungan Anda sebelumnya ke situs ini maupun situs lain di internet.
+        </p>
+        <p>
+          Anda dapat mengatur atau menonaktifkan personalisasi iklan melalui <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer">Pengaturan Iklan Google</a> atau melalui pengaturan cookie pada browser Anda.
+        </p>
+
+        <h2>3. Tautan ke Situs Eksternal</h2>
+        <p>
+          Setiap halaman lowongan kerja dan berita dapat memuat tautan menuju situs resmi perusahaan, portal rekrutmen, atau sumber berita eksternal. Kami tidak mengendalikan kebijakan privasi maupun konten pada situs pihak ketiga tersebut.
+        </p>
+
+        <h2>4. Perubahan Kebijakan</h2>
+        <p>
+          Kebijakan privasi ini dapat diperbarui sewaktu-waktu sesuai perkembangan layanan. Jika ada pertanyaan mengenai privasi, silakan hubungi kami melalui halaman <a href="/kontak/">Kontak</a>.
+        </p>
+      </article>
+    </div>
+  </main>
+
+  <SiteFooter />
+</BaseLayout>
+
+<style>
+  .legal-page { max-width: 860px; margin: 0 auto; }
+  .legal-breadcrumbs { font-size: 0.88rem; color: var(--muted, #64748b); margin-bottom: 14px; }
+  .legal-breadcrumbs a { color: var(--primary, #0b6bcb); text-decoration: none; font-weight: 600; }
+  .legal-card { background: var(--card, #fff); border: 1px solid var(--border, #e2e8f0); border-radius: 14px; padding: 28px; line-height: 1.75; }
+  .legal-card h1 { margin-top: 0; font-size: 1.75rem; }
+  .legal-card h2 { margin-top: 24px; font-size: 1.2rem; }
+</style>

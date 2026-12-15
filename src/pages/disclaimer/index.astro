@@ -1,0 +1,75 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
+import { buildBreadcrumbJsonLd, serializeJsonLd } from "../../lib/seo";
+
+const breadcrumbSchema = buildBreadcrumbJsonLd([
+  { name: "Beranda", url: "/" },
+  { name: "Disclaimer", url: "/disclaimer/" },
+]);
+---
+
+<BaseLayout
+  title="Disclaimer & Syarat Ketentuan — Info Loker Kita"
+  description="Disclaimer resmi Info Loker Kita mengenai akurasi informasi lowongan kerja, batas waktu pendaftaran, tautan eksternal, dan imbauan anti-penipuan rekrutmen."
+  canonical="/disclaimer/"
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={serializeJsonLd(breadcrumbSchema)} />
+  </Fragment>
+
+  <header class="site-header">
+    <div class="container navbar">
+      <a class="brand" href="/" aria-label="Info Loker Kita beranda">
+        <img src="/favicon.svg" alt="Logo Info Loker Kita" width="34" height="34" class="brand-logo-icon" />
+        <span>Info Loker <span>Kita</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="/">Beranda</a>
+        <a href="/lowongan/">Lowongan</a>
+        <a href="/berita/">Berita</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container legal-page">
+      <nav class="legal-breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Beranda</a> / <span aria-current="page">Disclaimer</span>
+      </nav>
+
+      <article class="legal-card">
+        <h1>Disclaimer &amp; Syarat Ketentuan</h1>
+        <p>
+          Seluruh informasi lowongan kerja dan berita di <strong>Info Loker Kita</strong> disajikan dengan itikad baik hanya sebagai referensi informasi umum bagi pencari kerja di Indonesia.
+        </p>
+
+        <h2>1. Verifikasi Mandiri Pelamar</h2>
+        <p>
+          Meskipun kami berupaya merangkum informasi dari sumber publik dan portal rekrutmen resmi, perusahaan dapat mengubah persyaratan, kuota, maupun menutup lowongan sewaktu-waktu tanpa pemberitahuan sebelumnya. Pelamar wajib memverifikasi kembali detail lowongan pada tautan resmi perusahaan sebelum mengirim lamaran.
+        </p>
+
+        <h2>2. Bukan Agen Penyalur &amp; Tanpa Biaya</h2>
+        <p>
+          Info Loker Kita tidak berafiliasi langsung dengan proses rekrutmen internal perusahaan mana pun dan tidak pernah memungut biaya administrasi, pelatihan, transportasi, maupun akomodasi. Segala bentuk permintaan transfer uang dalam proses rekrutmen adalah indikasi kuat penipuan.
+        </p>
+
+        <h2>3. Hak Cipta &amp; Penghapusan Konten</h2>
+        <p>
+          Logo dan merek dagang perusahaan yang tampil merupakan milik masing-masing pemegang hak. Jika pihak perusahaan ingin memperbarui atau meminta penghapusan informasi lowongan tertentu, silakan hubungi kami melalui halaman <a href="/kontak/">Kontak &amp; Laporan</a>.
+        </p>
+      </article>
+    </div>
+  </main>
+
+  <SiteFooter />
+</BaseLayout>
+
+<style>
+  .legal-page { max-width: 860px; margin: 0 auto; }
+  .legal-breadcrumbs { font-size: 0.88rem; color: var(--muted, #64748b); margin-bottom: 14px; }
+  .legal-breadcrumbs a { color: var(--primary, #0b6bcb); text-decoration: none; font-weight: 600; }
+  .legal-card { background: var(--card, #fff); border: 1px solid var(--border, #e2e8f0); border-radius: 14px; padding: 28px; line-height: 1.75; }
+  .legal-card h1 { margin-top: 0; font-size: 1.75rem; }
+  .legal-card h2 { margin-top: 24px; font-size: 1.2rem; }
+</style>
