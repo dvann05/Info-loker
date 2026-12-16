@@ -292,8 +292,15 @@ export function buildJobPostingJsonLd(job: JobSchemaInput): Record<string, unkno
     }
     return cleaned;
   };
-  const locality = normalizePlace(job.city) || normalizePlace(job.location) || "Indonesia";
+  const rawLocation = normalizePlace(job.location);
+  const locality = normalizePlace(job.city) || rawLocation || "Indonesia";
   const region = normalizePlace(job.province) || normalizePlace(job.city) || "Indonesia";
+  const streetAddress =
+    rawLocation ||
+    [locality, region]
+      .filter((part, idx, arr) => Boolean(part) && part !== "Indonesia" && arr.indexOf(part) === idx)
+      .join(", ") ||
+    locality;
 
   const schema: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -318,6 +325,7 @@ export function buildJobPostingJsonLd(job: JobSchemaInput): Record<string, unkno
       "@type": "Place",
       address: {
         "@type": "PostalAddress",
+        streetAddress,
         addressLocality: locality,
         addressRegion: region,
         addressCountry: "ID",
