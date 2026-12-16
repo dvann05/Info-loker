@@ -204,23 +204,55 @@ export interface JobSchemaInput {
   description?: string | null;
   requirements?: string[] | null;
   benefits?: string | null;
-  salary_min?: number | null;
-  salary_max?: number | null;
+  salary_min?: number | string | null;
+  salary_max?: number | string | null;
   published_at?: string | null;
   deadline?: string | null;
 }
 
+function parsePositiveSalary(value: number | string | null | undefined): number | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+  }
+  if (typeof value === "string") {
+    const cleaned = value.trim().replace(/[^\d.,]/g, "");
+    if (!cleaned) return null;
+    const normalized = cleaned.includes(".") && !cleaned.includes(",")
+      ? cleaned.replace(/\.(?=\d{3}(?:\D|$))/g, "")
+      : cleaned.replace(/\./g, "").replace(/,/g, ".");
+    const parsed = Number(normalized);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : null;
+  }
+  return null;
+}
+
+function extractIdrSalaryFromText(text: string): { min: number | null; max: number | null } {
+  if (!text) return { min: null, max: null };
+  const matches: number[] = [];
+  const regex = /(?:rp\.?|idr)\s*(\d{1,3}(?:[.,]\d{3})+|\d{6,9})(?:\s*(?:juta|jt))?/gi;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(text)) !== null) {
+    const digits = match[1].replace(/[.,]/g, "");
+    const amount = Number(digits);
+    if (Number.isFinite(amount) && amount >= 500_000 && amount <= 200_000_000) {
+      matches.push(Math.round(amount));
+    }
+  }
+  if (matches.length === 0) return { min: null, max: null };
+  if (matches.length === 1) return { min: matches[0], max: null };
+  return { min: Math.min(matches[0], matches[1]), max: Math.max(matches[0], matches[1]) };
+}
+
 export function buildJobPostingJsonLd(job: JobSchemaInput): Record<string, unknown> {
-  const rawMin =
-    typeof job.salary_min === "number" && Number.isFinite(job.salary_min) && job.salary_min > 0
-      ? Math.round(job.salary_min)
-      : null;
-  const rawMax =
-    typeof job.salary_max === "number" && Number.isFinite(job.salary_max) && job.salary_max > 0
-      ? Math.round(job.salary_max)
-      : null;
+  const rawMin = parsePositiveSalary(job.salary_min);
+  const rawMax = parsePositiveSalary(job.salary_max);
   let minSalary = rawMin;
   let maxSalary = rawMax;
+  if (minSalary === null && maxSalary === null) {
+    const extracted = extractIdrSalaryFromText(`${job.description || ""}\n${job.benefits || ""}`);
+    minSalary = extracted.min;
+    maxSalary = extracted.max;
+  }
   if (minSalary !== null && maxSalary !== null && minSalary > maxSalary) {
     [minSalary, maxSalary] = [maxSalary, minSalary];
   }
