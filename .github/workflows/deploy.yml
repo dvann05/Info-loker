@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - main
+  schedule:
+    # Bangun ulang setiap hari pukul 05.00 WIB agar lowongan baru dari Supabase
+    # ikut dibuat menjadi halaman statis dan dimasukkan ke sitemap.
+    - cron: "0 22 * * *"
   workflow_dispatch:
 
 permissions:
