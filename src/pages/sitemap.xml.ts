@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase";
+import { getLocalNews } from "../lib/local-news";
 import {
   SITE_URL,
   fetchAllSupabaseRows,
@@ -72,16 +73,13 @@ export async function GET() {
         .range(from, to)
     );
 
-    news = await fetchAllSupabaseRows<SitemapRow>((from, to) =>
-      supabase
-        .from("news")
-        .select("slug, published_at, updated_at")
-        .eq("status", "published")
-        .not("slug", "is", null)
-        .order("published_at", { ascending: false })
-        .order("slug", { ascending: true })
-        .range(from, to)
-    );
+    // Berita situs berasal dari Markdown di GitHub, bukan tabel Supabase.
+    // Samakan sumber sitemap dengan halaman /berita/ dan halaman detail berita.
+    news = getLocalNews().map(({ slug, published_at, updated_at }) => ({
+      slug,
+      published_at,
+      updated_at,
+    }));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("Gagal mengambil data untuk sitemap:", message);
