@@ -2,8 +2,8 @@
 title: "Harga BBM Januari 2027: Pertalite Naik atau Tetap? Ini Faktanya"
 excerpt: "Harga BBM Januari 2027 belum diputuskan. Simak kabar Pertalite, Solar subsidi, Pertamax, dan daftar harga BBM Pertamina per 24 Desember 2026."
 category: "BBM & Energi"
-source_name: "ANTARA, CNBC Indonesia, iNews"
-source_url: "https://www.cnbcindonesia.com/news/20261221080140-4-795838/harga-bbm-pertalite-bakal-naik-di-2027-ini-kata-bahlil-pertamina"
+source_name: "ANTARA News dan iNews"
+source_url: "https://sumbar.antaranews.com/berita/797087/menko-bahlil--tidak-ada-kenaikan-harga-bbm-hingga-akhir-tahun"
 published_at: "2026-12-24T16:00:00+07:00"
 updated_at: "2026-12-24T16:00:00+07:00"
 image_url: "/images/berita/harga-bbm-januari-2027-belum-diputuskan-pemerintah.svg"
@@ -23,7 +23,7 @@ Berikut rangkuman informasi terbaru, daftar harga BBM Pertamina yang berlaku pad
 
 Belum ada keputusan resmi yang menyatakan harga Pertalite naik pada 1 Januari 2027. Menteri ESDM sekaligus Menteri Koordinator Bidang Hilirisasi dan Energi, Bahlil Lahadalia, menyampaikan bahwa pemerintah masih melakukan perhitungan untuk kebijakan BBM bersubsidi tahun 2027.
 
-Pembahasan tersebut mempertimbangkan pergerakan harga minyak dunia dan kemampuan keuangan negara. Pemerintah sebelumnya juga menegaskan bahwa harga BBM tidak naik selama periode Natal 2026 dan Tahun Baru 2027 sampai 31 Desember 2026.
+Pada 23 Desember 2026, Bahlil kembali menegaskan bahwa harga BBM, LPG, dan tarif listrik tidak naik hingga 31 Desember 2026. Ia menyebut perhitungan ulang kebijakan BBM akan dilakukan pada 2027 dengan mempertimbangkan kenaikan rata-rata harga minyak mentah Indonesia (ICP). Pemerintah juga perlu mencari keseimbangan antara beban subsidi energi dan daya beli masyarakat.
 
 Dengan demikian, masyarakat perlu membedakan dua hal: kepastian harga sampai akhir Desember 2026 dan kebijakan harga setelah memasuki Januari 2027. Jaminan tidak ada kenaikan sampai 31 Desember 2026 bukan berarti pemerintah sudah menetapkan harga untuk seluruh periode 2027.
 
@@ -51,7 +51,7 @@ Berikut daftar harga BBM Pertamina yang diberitakan berlaku pada 24 Desember 202
 
 Harga di atas merupakan acuan untuk wilayah yang disebutkan, bukan daftar harga seragam seluruh Indonesia. Harga BBM nonsubsidi dapat berbeda antardaerah karena ketentuan pajak bahan bakar dan wilayah pemasaran.
 
-Menurut pemberitaan iNews pada 24 Desember 2026, harga BBM nonsubsidi Pertamina belum mengalami penyesuaian baru selama Desember dan masih mengacu pada penyesuaian yang berlaku sejak 2 September 2026.
+Menurut pemberitaan iNews pada 24 Desember 2026, harga BBM nonsubsidi Pertamina belum mengalami penyesuaian baru selama Desember dan masih mengacu pada penyesuaian yang berlaku sejak 2 September 2026. Harga berbeda menurut wilayah; tabel di atas khusus wilayah PBBKB 5 persen.
 
 ## Mengapa Harga BBM Januari 2027 Belum Dipastikan?
 
@@ -109,7 +109,7 @@ Untuk sementara, harga Pertalite Rp10.000 per liter dan Biosolar Rp6.800 per lit
 
 ## Sumber Informasi
 
+- ANTARA Sumbar — [Menko Bahlil: Tidak ada kenaikan harga BBM hingga akhir tahun, perhitungan ulang dilakukan pada 2027](https://sumbar.antaranews.com/berita/797087/menko-bahlil--tidak-ada-kenaikan-harga-bbm-hingga-akhir-tahun)
 - ANTARA News — [Menko Bahlil tegaskan harga BBM tak naik pada periode Nataru](https://www.antaranews.com/berita/5927402/menko-bahlil-tegaskan-harga-bbm-tak-naik-pada-periode-nataru)
-- CNBC Indonesia — [Harga BBM Pertalite Bakal Naik di 2027? Ini Kata Bahlil dan Pertamina](https://www.cnbcindonesia.com/news/20261221080140-4-795838/harga-bbm-pertalite-bakal-naik-di-2027-ini-kata-bahlil-pertamina)
 - iNews — [Daftar Harga BBM Pertamina 24 Desember 2026 Jelang Hari Natal](https://www.inews.id/news/nasional/daftar-harga-bbm-pertamina-24-desember-2026-jelang-hari-natal-lengkap-di-seluruh-indonesia/all)
 - detikFinance — [Airlangga Sebut Belum Ada Rencana Naikkan Harga BBM Subsidi Pertalite di 2027](https://finance.detik.com/energi/d-8792356/airlangga-sebut-belum-ada-rencana-naikkan-harga-bbm-subsidi-pertalite-di-2027/amp)
