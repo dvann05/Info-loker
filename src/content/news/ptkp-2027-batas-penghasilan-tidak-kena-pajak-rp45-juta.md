@@ -5,8 +5,8 @@ category: "Pajak"
 source_name: "Bisnis.com"
 source_url: "https://ekonomi.bisnis.com/read/20261221/259/2031082/batas-bebas-pajak-rp45-juta-stagnan-10-tahun-pemerintah-siapkan-revisi"
 published_at: "2026-12-24T08:13:47.900617+00:00"
-image_url: ""
-image_alt: "Ilustrasi batas Penghasilan Tidak Kena Pajak atau PTKP yang sedang dikaji pemerintah"
+image_url: "/images/berita/ptkp-2027-batas-penghasilan-tidak-kena-pajak-rp45-juta.svg"
+image_alt: "Ilustrasi perhitungan Penghasilan Tidak Kena Pajak atau PTKP dan wacana penyesuaian batasnya"
 slug: "ptkp-2027-batas-penghasilan-tidak-kena-pajak-rp45-juta"
 ---
 
@@ -38,6 +38,24 @@ Kenaikan PTKP bukan berarti semua pekerja otomatis menerima tambahan gaji bersih
 - Jangan mengubah data penggajian hanya berdasarkan kabar atau unggahan media sosial.
 - Pantau peraturan resmi Kementerian Keuangan dan DJP jika ada keputusan baru.
 - Periksa status perkawinan dan jumlah tanggungan yang tercatat dalam administrasi pajak.
+
+
+## Bagaimana PTKP memengaruhi perhitungan pajak?
+PTKP merupakan pengurang dalam menentukan Penghasilan Kena Pajak bagi wajib pajak orang pribadi. Dengan demikian, PTKP bukan batas gaji bulanan yang secara otomatis menentukan apakah seseorang harus membayar pajak dengan nominal tertentu.
+
+Besaran PTKP memperhitungkan status wajib pajak dan tanggungan keluarga sesuai ketentuan. Karena itu, angka Rp54 juta per tahun atau Rp4,5 juta per bulan dalam artikel ini merujuk pada batas untuk wajib pajak orang pribadi lajang tanpa tanggungan. Status keluarga yang berbeda dapat menghasilkan besaran PTKP yang berbeda.
+
+Wacana kenaikan PTKP perlu dibedakan dari keputusan yang sudah berlaku. Sampai terdapat ketentuan resmi baru, perusahaan dan wajib pajak tetap harus menggunakan aturan yang berlaku saat menghitung kewajiban pajak.
+
+### Pertanyaan yang sering muncul
+
+**Apakah gaji Rp4,5 juta per bulan pasti bebas dari seluruh pajak?**
+
+Angka tersebut adalah padanan bulanan dari PTKP tahunan untuk status tertentu. Penghitungan pajak tetap memperhatikan status keluarga, penghasilan setahun, dan ketentuan penghitungan PPh yang berlaku.
+
+**Apakah PTKP baru sudah berlaku pada 2027?**
+
+Artikel ini merujuk pada pemberitaan mengenai kajian pemerintah. Besaran baru tidak boleh dianggap berlaku sebelum ditetapkan melalui peraturan resmi.
 
 **Kesimpulan:** Pemerintah membuka pembahasan untuk menaikkan batas PTKP, tetapi nominal baru belum dapat dianggap berlaku. Informasi resmi mengenai perubahan tarif atau ambang pajak harus menunggu peraturan yang diterbitkan.
 

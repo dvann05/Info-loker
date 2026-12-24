@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset="1" stop-color="#172554"/></linearGradient>
+ <linearGradient id="glow"><stop offset="0" stop-color="#b45309" stop-opacity=".95"/><stop offset="1" stop-color="#b45309" stop-opacity=".2"/></linearGradient>
+</defs>
+<rect width="1200" height="675" fill="url(#bg)"/>
+<circle cx="1040" cy="110" r="280" fill="#b45309" opacity=".13"/>
+<circle cx="1120" cy="560" r="250" fill="#b45309" opacity=".10"/>
+<path d="M0 560 Q260 430 500 570 T1200 500 V675 H0Z" fill="#fff" opacity=".035"/>
+<rect x="72" y="74" width="9" height="526" rx="5" fill="#b45309"/>
+<text x="120" y="132" fill="#cbd5e1" font-family="Arial,sans-serif" font-size="24" font-weight="700" letter-spacing="5">INFO LOKER KITA • BERITA</text>
+<text x="120" y="300" fill="#fff" font-family="Arial,sans-serif" font-size="65" font-weight="800">TARGET PAJAK</text>
+<text x="120" y="382" fill="#fff" font-family="Arial,sans-serif" font-size="65" font-weight="800">KORPORASI 2027</text>
+<text x="122" y="454" fill="#cbd5e1" font-family="Arial,sans-serif" font-size="28">PPh badan • APBN 2027</text>
+<rect x="850" y="190" width="245" height="245" rx="42" fill="url(#glow)" opacity=".22" stroke="#b45309" stroke-width="3"/>
+<g transform="translate(910 250) scale(1.05)" fill="none" stroke="#b45309" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 110h96M24 110V34l36-20 36 20v76M42 48h12M66 48h12M42 68h12M66 68h12M42 88h12M66 88h12"/></g>
+<rect x="120" y="520" width="250" height="5" rx="3" fill="#b45309"/>
+<text x="120" y="570" fill="#94a3b8" font-family="Arial,sans-serif" font-size="20">Informasi • Regulasi • Ekonomi</text>
+</svg>

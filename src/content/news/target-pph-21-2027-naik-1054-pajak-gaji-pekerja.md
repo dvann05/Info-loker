@@ -5,8 +5,8 @@ category: "Pajak"
 source_name: "Bisnis.com"
 source_url: "https://ekonomi.bisnis.com/read/20261221/259/2031212/target-pajak-karyawan-2027-naik-1054-padahal-banyak-insentif"
 published_at: "2026-12-24T08:13:47.900617+00:00"
-image_url: ""
-image_alt: "Ilustrasi target penerimaan PPh Pasal 21 dan pajak gaji karyawan tahun 2027"
+image_url: "/images/berita/target-pph-21-2027-naik-1054-pajak-gaji-pekerja.svg"
+image_alt: "Ilustrasi slip gaji karyawan dan target penerimaan PPh Pasal 21 tahun 2027"
 slug: "target-pph-21-2027-naik-1054-pajak-gaji-pekerja"
 ---
 
@@ -37,5 +37,23 @@ Karena itu, pekerja tidak sebaiknya menyimpulkan bahwa take-home pay pasti turun
 ## Jangan samakan target penerimaan dengan kenaikan tarif
 
 Angka Rp277,68 triliun merupakan target penerimaan PPh Pasal 21 dalam perencanaan APBN 2027. Angka tersebut tidak dapat dipakai sendirian untuk menyatakan tarif pajak karyawan naik. Informasi tarif dan perhitungan pajak harus merujuk pada peraturan yang berlaku, bukan sekadar perubahan target anggaran.
+
+
+## Mengapa target penerimaan tidak sama dengan tarif pajak?
+Target penerimaan negara disusun berdasarkan perkiraan kondisi ekonomi dan kebijakan fiskal selama satu tahun anggaran. Realisasi PPh Pasal 21 dapat dipengaruhi oleh jumlah pekerja yang menerima penghasilan, perubahan upah, aktivitas ekonomi, kepatuhan, dan fasilitas perpajakan.
+
+Karena itu, kenaikan target sebesar 10,54 persen tidak dapat langsung diterjemahkan menjadi kenaikan potongan pajak sebesar 10,54 persen pada slip gaji setiap karyawan. Tarif, dasar pengenaan, dan mekanisme penghitungan pajak orang pribadi tetap merujuk pada ketentuan perpajakan yang berlaku.
+
+Pekerja sebaiknya memeriksa bukti potong dan rincian penghasilan secara berkala. Jika terdapat perubahan nominal PPh 21, tanyakan kepada bagian penggajian mengenai dasar perhitungannya dan apakah terdapat fasilitas pajak yang diterapkan.
+
+### Pertanyaan yang sering muncul
+
+**Apakah pajak gaji semua karyawan naik pada 2027?**
+
+Tidak dapat disimpulkan dari target penerimaan APBN saja. Penghitungan pajak setiap pekerja bergantung pada penghasilan, status, dan ketentuan yang berlaku.
+
+**Bagaimana jika perusahaan menerapkan insentif PPh 21 Ditanggung Pemerintah?**
+
+Periksa ketentuan resmi mengenai kelompok penerima, persyaratan, dan periode fasilitas. Tidak semua pekerja otomatis memenuhi syarat insentif.
 
 **Sumber:** [Bisnis.com – Target Pajak Karyawan 2027 Naik 10,54%](https://ekonomi.bisnis.com/read/20261221/259/2031212/target-pajak-karyawan-2027-naik-1054-padahal-banyak-insentif).

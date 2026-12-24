@@ -5,8 +5,8 @@ category: "Pajak"
 source_name: "detikFinance dan DDTCNews; dasar aturan JDIH Kementerian Keuangan"
 source_url: "https://news.ddtc.co.id/berita/nasional/1825105/djp-komisi-afiliasi-marketplace-bukan-objek-pph-pasal-22"
 published_at: "2026-12-24T08:13:47.900617+00:00"
-image_url: ""
-image_alt: "Ilustrasi pajak komisi affiliate TikTok dan klarifikasi DJP mengenai PPh Pasal 22 tahun 2027"
+image_url: "/images/berita/pajak-komisi-affiliate-tiktok-2027-klarifikasi-djp-pph-22.svg"
+image_alt: "Ilustrasi komisi afiliator marketplace dan klarifikasi pajak penghasilan tahun 2027"
 slug: "pajak-komisi-affiliate-tiktok-2027-klarifikasi-djp-pph-22"
 ---
 
@@ -41,5 +41,23 @@ Artinya, afiliator tetap perlu mencatat komisi, menyimpan laporan pembayaran dan
 ## Kesimpulan
 
 Isu pajak affiliate TikTok 0,5% perlu dibaca secara hati-hati. Pengumuman platform dan klarifikasi DJP perlu dilihat bersama-sama. Berdasarkan penjelasan DJP yang diberitakan pada 22 Desember 2026, komisi afiliator bukan objek pemungutan PPh Pasal 22 menurut PMK 37/2025 karena afiliator tidak bertransaksi langsung dengan pembeli. Namun, penghasilan komisi tetap memiliki konsekuensi pajak sesuai status penerimanya.
+
+
+## Perbedaan pedagang marketplace dan afiliator
+Perbedaan kegiatan menjadi inti dari klarifikasi yang diberitakan. Pedagang memperoleh penghasilan dari penjualan barang atau jasa kepada pembeli. Afiliator pada umumnya memperoleh komisi karena membantu mempromosikan produk milik penjual.
+
+Kedua kegiatan tersebut tidak boleh otomatis diperlakukan sama hanya karena berlangsung di platform digital yang sama. PMK Nomor 37 Tahun 2025 mengatur pemungutan PPh Pasal 22 atas penghasilan pedagang dalam negeri melalui perdagangan elektronik, sedangkan DJP menjelaskan bahwa komisi jasa promosi afiliator bukan objek pemungutan PPh Pasal 22 tersebut.
+
+Namun, jenis penghasilan, status penerima, dan hubungan pembayaran tetap menentukan kewajiban pajak yang relevan. Karena itu, afiliator sebaiknya menyimpan catatan komisi dan bukti potong, bukan menganggap seluruh pendapatan otomatis bebas pajak.
+
+### Pertanyaan yang sering muncul
+
+**Apakah komisi afiliator bebas dari semua pajak?**
+
+Tidak. Klarifikasi tersebut membahas objek pemungutan PPh Pasal 22 berdasarkan PMK 37/2025. Kewajiban pajak atas penghasilan tetap perlu dilihat berdasarkan status penerima dan ketentuan PPh yang berlaku.
+
+**Apa dokumen yang sebaiknya disimpan afiliator?**
+
+Simpan laporan komisi, riwayat pembayaran, identitas platform, dan bukti potong jika diterbitkan. Dokumen tersebut membantu pencatatan penghasilan dan pelaporan pajak.
 
 **Sumber dan rujukan:** [Klarifikasi DJP yang diberitakan DDTCNews](https://news.ddtc.co.id/berita/nasional/1825105/djp-komisi-afiliasi-marketplace-bukan-objek-pph-pasal-22), [PMK Nomor 37 Tahun 2025 di JDIH Kementerian Keuangan](https://jdih.kemenkeu.go.id/dok/pmk-37-tahun-2025), dan [klarifikasi DJP di detikFinance](https://finance.detik.com/berita-ekonomi-bisnis/d-8809410/tiktok-mau-pungut-pajak-afiliator-0-5-djp-ungkap-faktanya).

@@ -5,8 +5,8 @@ category: "Pajak"
 source_name: "Bisnis.com"
 source_url: "https://ekonomi.bisnis.com/read/20261222/259/2031499/pemerintah-raup-rp1179-triliun-pajak-dari-netflix-cs-sampai-november-2026"
 published_at: "2026-12-24T08:13:47.900617+00:00"
-image_url: ""
-image_alt: "Ilustrasi pajak digital dan penerimaan PPN PMSE dari layanan streaming dan platform digital"
+image_url: "/images/berita/pajak-digital-ppn-pmse-2026-penerimaan-netflix-1179-triliun.svg"
+image_alt: "Ilustrasi pajak ekonomi digital dan penerimaan PPN PMSE dari layanan streaming serta platform digital"
 slug: "pajak-digital-ppn-pmse-2026-penerimaan-netflix-1179-triliun"
 ---
 
@@ -35,6 +35,24 @@ Jika ada perubahan harga langganan, pelanggan sebaiknya memeriksa pemberitahuan 
 ## Mengapa angka ini penting?
 
 Pertumbuhan penerimaan PPN PMSE memperlihatkan bahwa konsumsi digital menjadi bagian penting dari basis penerimaan pajak. Di sisi lain, pemerintah juga menyatakan perlu memastikan perlakuan perpajakan yang setara antara pelaku usaha digital dan konvensional.
+
+
+## Memahami angka penerimaan pajak digital
+Ada tiga angka yang perlu dibaca secara terpisah. Penerimaan PPN PMSE selama Januari–November 2026 mencapai Rp11,79 triliun. Sementara itu, angka kumulatif PPN PMSE sejak 2020 hingga 30 November 2026 mencapai Rp47,46 triliun. Adapun Rp61,84 triliun merupakan angka penerimaan pajak ekonomi digital yang cakupannya lebih luas.
+
+Perbedaan periode dan cakupan tersebut penting agar pembaca tidak menjumlahkan atau membandingkan angka yang tidak sejenis. Angka Januari–November menggambarkan penerimaan dalam periode sebelas bulan, sedangkan angka kumulatif mencakup beberapa tahun.
+
+Bagi pelanggan, informasi penerimaan negara ini tidak berarti semua layanan digital mengalami perubahan harga secara bersamaan. Rincian biaya tetap perlu dilihat pada invoice atau bukti pembayaran dari masing-masing penyedia layanan.
+
+### Pertanyaan yang sering muncul
+
+**Apakah Rp11,79 triliun merupakan pajak khusus Netflix saja?**
+
+Bukan. Angka tersebut merupakan penerimaan PPN PMSE dari berbagai pemungut dan transaksi digital yang termasuk dalam cakupan ketentuan, bukan hanya satu layanan.
+
+**Apakah pelanggan harus membayar pajak secara terpisah?**
+
+Periksa rincian tagihan dari penyedia layanan. PPN dapat dicantumkan dalam invoice sesuai ketentuan dan mekanisme pemungutan yang berlaku.
 
 **Kesimpulan:** PPN PMSE menghasilkan Rp11,79 triliun pada Januari–November 2026, melampaui penerimaan sepanjang 2025. Angka ini merupakan penerimaan dari pajak transaksi digital, bukan bukti bahwa tarif PPN umum baru saja dinaikkan.
 

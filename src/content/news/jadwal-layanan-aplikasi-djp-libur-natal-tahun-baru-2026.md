@@ -5,8 +5,8 @@ category: "Pajak"
 source_name: "Direktorat Jenderal Pajak"
 source_url: "https://www.pajak.go.id/id/pengumuman/peng-72-pemberitahuan-penonaktifan-sementara-layanan-aplikasi-selama-libur-nasional-dan-cuti-bersama"
 published_at: "2026-12-24T08:13:47.900617+00:00"
-image_url: ""
-image_alt: "Ilustrasi kalender jadwal penonaktifan sementara aplikasi Direktorat Jenderal Pajak saat libur Natal dan Tahun Baru"
+image_url: "/images/berita/jadwal-layanan-aplikasi-djp-libur-natal-tahun-baru-2026.svg"
+image_alt: "Ilustrasi kalender jadwal penonaktifan sementara aplikasi DJP saat libur Natal 2026 dan Tahun Baru 2027"
 slug: "jadwal-layanan-aplikasi-djp-libur-natal-tahun-baru-2026"
 ---
 
@@ -44,5 +44,23 @@ Wajib pajak yang perlu melakukan administrasi penting sebaiknya tidak menunggu h
 ## Cara memastikan informasi layanan
 
 Masyarakat dapat memeriksa halaman pengumuman pada situs resmi pajak.go.id. Pastikan alamat situs benar dan hindari tautan dari pesan yang tidak jelas sumbernya. Untuk kebutuhan mendesak, gunakan kanal layanan resmi DJP yang tercantum di situs pemerintah.
+
+
+## Apa yang perlu diperhatikan pengguna?
+Pengguna perlu membedakan antara penonaktifan aplikasi tertentu dan penghentian seluruh layanan perpajakan. Pengumuman PENG-72 menyebut tiga alamat aplikasi secara spesifik. Karena itu, pengguna sebaiknya tidak langsung menyimpulkan bahwa semua layanan administrasi pajak tidak dapat digunakan.
+
+Sebelum mengakses layanan, periksa kembali alamat situs yang digunakan. Jika halaman aplikasi menampilkan pemberitahuan pemeliharaan, ikuti informasi jadwal yang tercantum dan hindari mencari tautan pengganti dari sumber yang tidak dikenal.
+
+Bagi pengguna yang memiliki pekerjaan administratif menjelang akhir tahun, langkah yang lebih aman adalah menyiapkan dokumen lebih awal, menyimpan salinan berkas penting, dan tidak menunggu hingga menit terakhir sebelum jadwal penonaktifan dimulai.
+
+### Pertanyaan yang sering muncul
+
+**Apakah ketiga aplikasi tidak bisa diakses sepanjang libur Natal dan Tahun Baru?**
+
+Tidak sepanjang seluruh masa libur. Pengumuman menyebut dua rentang waktu penonaktifan, yaitu tahap pertama dan tahap kedua. Di luar rentang tersebut, aplikasi dijadwalkan dapat diakses kembali.
+
+**Apakah Coretax otomatis ikut dinonaktifkan?**
+
+Pengumuman PENG-72 yang menjadi sumber berita ini tidak menyebut penutupan seluruh layanan Coretax. Periksa pengumuman resmi DJP untuk memastikan status layanan yang ingin digunakan.
 
 **Sumber resmi:** [DJP – PENG-72 Pemberitahuan Penonaktifan Sementara Layanan Aplikasi Selama Libur Nasional dan Cuti Bersama, 23 Desember 2026](https://www.pajak.go.id/id/pengumuman/peng-72-pemberitahuan-penonaktifan-sementara-layanan-aplikasi-selama-libur-nasional-dan-cuti-bersama).

@@ -5,8 +5,8 @@ category: "Pajak"
 source_name: "Bisnis.com"
 source_url: "https://ekonomi.bisnis.com/read/20261223/259/2031720/laba-korporasi-belum-pulih-target-pajak-badan-2027-dipangkas-rp25-triliun"
 published_at: "2026-12-24T08:13:47.900617+00:00"
-image_url: ""
-image_alt: "Ilustrasi perbandingan target penerimaan pajak korporasi atau PPh badan tahun 2026 dan 2027"
+image_url: "/images/berita/target-pajak-korporasi-2027-turun-rp25-triliun-pph-badan.svg"
+image_alt: "Ilustrasi gedung perusahaan dan target penerimaan PPh badan dalam APBN 2027"
 slug: "target-pajak-korporasi-2027-turun-rp25-triliun-pph-badan"
 ---
 
@@ -38,6 +38,24 @@ Bagi pekerja, penyesuaian target PPh badan tidak secara langsung mengubah tarif 
 - Target PPh Pasal 25/29 badan 2026: Rp434,4 triliun.
 - Perubahan: turun sekitar Rp25 triliun atau 5,76%.
 - Target PPh Pasal 22 badan 2027: Rp51,1 triliun menurut laporan yang sama.
+
+
+## Memahami PPh Pasal 25 dan PPh Pasal 29
+PPh Pasal 25 dan PPh Pasal 29 memiliki fungsi yang berbeda dalam administrasi pajak perusahaan. PPh Pasal 25 merupakan angsuran pajak penghasilan yang dibayar sendiri oleh wajib pajak selama tahun berjalan. PPh Pasal 29 berkaitan dengan kekurangan pembayaran pajak ketika penghitungan akhir menunjukkan pajak terutang lebih besar daripada kredit pajak.
+
+Karena keduanya berkaitan dengan perhitungan pajak penghasilan badan, perubahan kondisi laba perusahaan dapat memengaruhi penerimaan yang diproyeksikan pemerintah. Meski demikian, target APBN tetap merupakan proyeksi penerimaan negara, bukan keputusan yang secara otomatis mengubah kewajiban setiap perusahaan.
+
+Perusahaan tetap perlu menyusun laporan keuangan, menghitung penghasilan kena pajak, memperhitungkan kredit pajak, dan memenuhi kewajiban sesuai peraturan. Angka target pemerintah tidak menggantikan penghitungan pajak masing-masing badan usaha.
+
+### Pertanyaan yang sering muncul
+
+**Apakah target PPh badan turun berarti tarif pajak perusahaan turun?**
+
+Tidak. Penurunan target penerimaan tidak dengan sendirinya mengubah tarif pajak. Tarif dan kewajiban tetap mengikuti peraturan perpajakan yang berlaku.
+
+**Apakah penurunan target PPh badan berarti pajak perusahaan lain ikut turun?**
+
+Tidak otomatis. Setiap jenis pajak memiliki basis penerimaan dan faktor yang berbeda. Artikel ini juga mencatat bahwa target PPh Pasal 22 badan dalam pemberitaan yang dirujuk justru meningkat.
 
 **Kesimpulan:** Penurunan target PPh badan merupakan penyesuaian proyeksi penerimaan, bukan pengumuman penurunan tarif pajak perusahaan. Pelaku usaha tetap perlu mengikuti peraturan dan menghitung kewajiban berdasarkan kondisi masing-masing.
 

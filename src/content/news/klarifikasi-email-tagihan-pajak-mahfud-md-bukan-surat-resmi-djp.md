@@ -5,8 +5,8 @@ category: "Pajak"
 source_name: "detikFinance"
 source_url: "https://finance.detik.com/berita-ekonomi-bisnis/d-8802159/heboh-mahfud-md-ditagih-pajak-rp-1-2-juta-dirjen-pajak-bukan-dari-kami"
 published_at: "2026-12-24T08:13:47.900617+00:00"
-image_url: ""
-image_alt: "Ilustrasi email tagihan pajak dan peringatan untuk memeriksa keaslian surat dari DJP"
+image_url: "/images/berita/klarifikasi-email-tagihan-pajak-mahfud-md-bukan-surat-resmi-djp.svg"
+image_alt: "Ilustrasi email tagihan pajak dan kewaspadaan terhadap pesan palsu yang mengatasnamakan DJP"
 slug: "klarifikasi-email-tagihan-pajak-mahfud-md-bukan-surat-resmi-djp"
 ---
 
@@ -37,5 +37,23 @@ Wajib pajak sebaiknya tidak langsung mengeklik tautan atau mengirim dokumen prib
 ## Kesimpulan
 
 Kasus email tagihan pajak yang dikaitkan dengan Mahfud MD menunjukkan pentingnya verifikasi dokumen perpajakan. DJP melalui Dirjen Pajak menyatakan email yang diperlihatkan bukan surat resmi instansi tersebut. Masyarakat perlu memeriksa keaslian komunikasi sebelum memberikan data atau melakukan pembayaran.
+
+
+## Cara mengenali komunikasi perpajakan yang mencurigakan
+Klarifikasi dalam kasus ini tidak berarti semua komunikasi melalui email dari instansi perpajakan pasti palsu. Hal yang perlu diperiksa adalah identitas pengirim, isi pesan, alamat situs tujuan, dan kesesuaian informasi dengan kanal resmi pemerintah.
+
+Pesan yang meminta penerima segera membayar, mengirim data sensitif, atau membuka tautan tertentu perlu diperiksa dengan cermat. Tekanan waktu dan ancaman denda dalam pesan tidak boleh menjadi alasan untuk melewati proses verifikasi.
+
+Jika menerima pesan yang meragukan, jangan membalas dengan mengirimkan dokumen pribadi. Simpan pesan sebagai bukti, periksa informasi melalui situs resmi DJP, dan gunakan kontak layanan yang tercantum di situs pemerintah.
+
+### Pertanyaan yang sering muncul
+
+**Apakah email yang mencantumkan nama DJP otomatis resmi?**
+
+Tidak. Nama instansi dan logo dapat dicantumkan oleh pihak lain. Periksa alamat pengirim dan konfirmasikan isi pesan melalui kanal resmi.
+
+**Apa yang harus dilakukan jika sudah mengeklik tautan mencurigakan?**
+
+Jangan memasukkan kata sandi, OTP, atau data keuangan. Jika sudah memberikan informasi akun, segera lakukan pengamanan akun melalui kanal resmi terkait dan hubungi layanan resmi untuk meminta arahan.
 
 **Sumber:** [detikFinance – Heboh Mahfud MD Ditagih Pajak Rp1,2 Juta, Dirjen Pajak: Bukan dari Kami](https://finance.detik.com/berita-ekonomi-bisnis/d-8802159/heboh-mahfud-md-ditagih-pajak-rp-1-2-juta-dirjen-pajak-bukan-dari-kami).
