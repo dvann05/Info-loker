@@ -1,6 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import MonetagBanner from "../../components/MonetagBanner.astro";
+
 import { getLocalNews } from "../../lib/local-news";
 import {
   DEFAULT_OG_IMAGE,
@@ -244,7 +244,7 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
           </figure>
         )}
 
-        <MonetagBanner />
+
 
         <div
           class="article-content"
