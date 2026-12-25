@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
 import { getCollection } from "astro:content";
 import SiteFooter from "../../components/SiteFooter.astro";
 import { supabase } from "../../lib/supabase";
@@ -44,34 +45,24 @@ const overlapSlugs = new Set((overlapRows ?? []).map((item) => item.slug));
 initialNews = [...markdownItems, ...initialNews.filter((item) => !markdownSlugs.has(item.slug))].sort((a, b) => (Date.parse(b.published_at || "") || 0) - (Date.parse(a.published_at || "") || 0)).slice(0, 12);
 const dbInitialCount = initialNews.filter((item) => dbSlugs.has(item.slug)).length;
 initialTotalNews += markdownItems.filter((item) => !overlapSlugs.has(item.slug)).length;
-const hasMoreInitial = false;
 const totalNewsPages = Math.max(1, Math.ceil(initialTotalNews / 12));
 const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx) => idx + 1);
+const categories = Array.from(
+  new Set(initialNews.map((a) => a.category).filter(Boolean))
+);
 ---
 
 <BaseLayout
   title="Berita Dunia Kerja Terbaru | Info Loker Kita"
   description="Baca berita dunia kerja, perkembangan industri, info perusahaan, rekrutmen BUMN, serta tips karier dan lamaran kerja terbaru di Info Loker Kita."
 >
-  <header class="site-header">
-    <div class="container navbar">
-      <a class="brand" href="/" aria-label="Info Loker Kita beranda">
-        <img src="/favicon.svg" alt="Logo Info Loker Kita" width="34" height="34" class="brand-logo-icon" />
-        <span>Info Loker <span>Kita</span></span>
-      </a>
-      <nav class="nav-links" aria-label="Navigasi utama">
-        <a href="/">Beranda</a>
-        <a href="/lowongan/">Lowongan</a>
-        <a href="/berita/">Berita</a>
-      </nav>
-    </div>
-  </header>
+  <SiteHeader active="berita" />
 
   <main class="section">
     <div class="container">
       <nav class="portal-switcher" aria-label="Pilih kategori informasi">
         <a href="/lowongan/" class="portal-card">
-          <span class="portal-icon">💼</span>
+          <span class="portal-icon" aria-hidden="true">💼</span>
           <span>
             <strong>Lowongan Kerja</strong>
             <small>Temukan pekerjaan terbaru</small>
@@ -79,7 +70,7 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
         </a>
 
         <a href="/berita/" class="portal-card is-active" aria-current="page">
-          <span class="portal-icon">📰</span>
+          <span class="portal-icon" aria-hidden="true">📰</span>
           <span>
             <strong>Berita</strong>
             <small>Informasi dan berita dunia kerja</small>
@@ -90,19 +81,30 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
       <header class="news-intro">
         <h1>Berita Dunia Kerja</h1>
         <p>
-          Ikuti perkembangan industri, perusahaan, dunia kerja, dan informasi karier di Indonesia.
+          Ikuti perkembangan industri, kebijakan ekonomi, perusahaan, dan informasi karier di Indonesia.
         </p>
       </header>
 
-      <section class="news-section" aria-labelledby="news-heading">
-        <div class="news-search">
-          <label for="news-search-input">Cari berita</label>
-          <input
-            id="news-search-input"
-            type="search"
-            placeholder="Cari berdasarkan judul berita..."
-            autocomplete="off"
-          />
+      <section class="news-section" aria-label="Daftar berita">
+        <div class="news-toolbar">
+          <div class="news-search">
+            <label for="news-search-input">Cari berita</label>
+            <input
+              id="news-search-input"
+              type="search"
+              placeholder="Cari berdasarkan judul atau topik..."
+              autocomplete="off"
+            />
+          </div>
+
+          {categories.length > 1 && (
+            <div class="quick-filters" style="margin-top: 10px;" aria-label="Filter kategori berita">
+              <button type="button" class="filter-pill is-active" data-category="">Semua</button>
+              {categories.map((cat) => (
+                <button type="button" class="filter-pill" data-category={cat}>{cat}</button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div id="news-status" class="news-status" aria-live="polite">
@@ -118,19 +120,21 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
           data-markdown-total={String(markdownItems.length)}
         >
           {initialNews.map((article) => (
-            <article class="news-card">
-              {article.image_url ? (
-                <div class="news-image-wrapper">
-                  <img
-                    src={article.image_url}
-                    alt={article.image_alt || article.title}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-              ) : (
-                <div class="news-image-placeholder">📰</div>
-              )}
+            <article class="news-card" data-category={article.category}>
+              <a href={getNewsDetailPath(article.slug)} class="news-image-link" aria-label={article.title}>
+                {article.image_url ? (
+                  <div class="news-image-wrapper">
+                    <img
+                      src={article.image_url}
+                      alt={article.image_alt || article.title}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </div>
+                ) : (
+                  <div class="news-image-placeholder" aria-hidden="true">📰</div>
+                )}
+              </a>
               <div class="news-card-body">
                 <span class="news-category">{article.category}</span>
                 <h2 class="news-card-title">
@@ -145,10 +149,6 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
             </article>
           ))}
         </div>
-
-        <button id="load-more-news" class="load-more-news" type="button" hidden={!hasMoreInitial}>
-          Muat Berita Lainnya
-        </button>
 
         {totalNewsPages > 1 && (
           <nav class="pagination" aria-label="Arsip halaman berita">
@@ -184,7 +184,10 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
   const list = document.querySelector<HTMLElement>("#news-list");
   const status = document.querySelector<HTMLElement>("#news-status");
   const searchInput = document.querySelector<HTMLInputElement>("#news-search-input");
-  const loadMoreButton = document.querySelector<HTMLButtonElement>("#load-more-news");
+  const categoryButtons = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(".quick-filters .filter-pill")
+  );
+  let selectedCategory = "";
 
   const PAGE_SIZE = 12;
   const hasSsr = list?.dataset.ssr === "1";
@@ -194,6 +197,38 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
   let searchTerm = "";
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
   let requestVersion = 0;
+
+  function applyCategoryFilter() {
+    const cards = Array.from(list?.querySelectorAll<HTMLElement>(".news-card") ?? []);
+    let visible = 0;
+    for (const card of cards) {
+      const cat = card.dataset.category ?? card.querySelector(".news-category")?.textContent?.trim() ?? "";
+      const show = !selectedCategory || cat === selectedCategory;
+      card.hidden = !show;
+      if (show) visible++;
+    }
+    if (status && selectedCategory) {
+      status.textContent = `Menampilkan ${visible} berita kategori ${selectedCategory}`;
+    }
+  }
+
+  for (const btn of categoryButtons) {
+    btn.addEventListener("click", () => {
+      selectedCategory = btn.dataset.category ?? "";
+      for (const other of categoryButtons) {
+        other.classList.toggle("is-active", other === btn);
+      }
+      if (selectedCategory) {
+        applyCategoryFilter();
+      } else {
+        const cards = Array.from(list?.querySelectorAll<HTMLElement>(".news-card") ?? []);
+        for (const card of cards) card.hidden = false;
+        if (status) {
+          status.textContent = `Menampilkan ${cards.length} dari ${totalNews || cards.length} berita`;
+        }
+      }
+    });
+  }
 
   function createEl(tag: string, className: string, text?: string) {
     const el = document.createElement(tag);
@@ -236,7 +271,13 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
     published_at: string | null;
   }) {
     const card = createEl("article", "news-card");
+    card.dataset.category = article.category;
     const imageUrl = validUrl(article.image_url);
+
+    const imageLink = document.createElement("a");
+    imageLink.className = "news-image-link";
+    imageLink.href = `/berita/${encodeURIComponent(article.slug)}/`;
+    imageLink.setAttribute("aria-label", article.title);
 
     if (imageUrl) {
       const imageWrapper = createEl("div", "news-image-wrapper");
@@ -246,13 +287,14 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
       image.loading = "lazy";
       image.decoding = "async";
       image.addEventListener("error", () => {
-        imageWrapper.replaceChildren(createEl("span", "news-image-fallback", "📰"));
+        imageWrapper.replaceChildren(createEl("span", "news-image-placeholder", "📰"));
       }, { once: true });
       imageWrapper.appendChild(image);
-      card.appendChild(imageWrapper);
+      imageLink.appendChild(imageWrapper);
     } else {
-      card.appendChild(createEl("div", "news-image-placeholder", "📰"));
+      imageLink.appendChild(createEl("div", "news-image-placeholder", "📰"));
     }
+    card.appendChild(imageLink);
 
     const body = createEl("div", "news-card-body");
     body.appendChild(createEl("span", "news-category", article.category));
@@ -283,11 +325,6 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
 
     if (currentPage === 0) {
       status.textContent = "Memuat berita...";
-    }
-
-    if (loadMoreButton) {
-      loadMoreButton.disabled = true;
-      loadMoreButton.textContent = "Memuat...";
     }
 
     try {
@@ -321,7 +358,6 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
           list.replaceChildren();
           status.textContent = "Belum ada berita yang sesuai.";
         }
-        if (loadMoreButton) loadMoreButton.hidden = true;
         return;
       }
 
@@ -339,21 +375,11 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
       const displayedNews = Math.min((currentPage + 1) * PAGE_SIZE, totalNews);
       status.textContent = `Menampilkan ${displayedNews} dari ${totalNews} berita`;
       currentPage++;
-
-      if (loadMoreButton) {
-        loadMoreButton.hidden = displayedNews >= totalNews;
-        loadMoreButton.disabled = false;
-        loadMoreButton.textContent = "Muat Berita Lainnya";
-      }
+      if (selectedCategory) applyCategoryFilter();
     } catch (error) {
       if (thisRequest !== requestVersion) return;
       console.error("Gagal memuat berita:", error);
       status.textContent = "Berita belum dapat dimuat. Silakan coba lagi.";
-      if (loadMoreButton) {
-        loadMoreButton.hidden = false;
-        loadMoreButton.disabled = false;
-        loadMoreButton.textContent = "Coba Lagi";
-      }
     } finally {
       isLoading = false;
     }
@@ -366,12 +392,9 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
       currentPage = 0;
       totalNews = 0;
       requestVersion++;
-      if (loadMoreButton) loadMoreButton.hidden = true;
       void loadNews();
     }, 350);
   });
-
-  loadMoreButton?.addEventListener("click", () => void loadNews());
 
   if (!hasSsr) {
     void loadNews();
@@ -380,11 +403,11 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
 
 <style is:global>
   .news-section {
-    margin-top: 24px;
+    margin-top: 20px;
   }
 
-  .news-search {
-    margin-bottom: 18px;
+  .news-toolbar {
+    margin-bottom: 16px;
   }
 
   .news-search label {
@@ -398,17 +421,25 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
     display: block;
     width: 100%;
     max-width: 520px;
-    padding: 11px 14px;
-    border: 1px solid var(--border, #e2e8f0);
-    border-radius: 10px;
+    padding: 12px 15px;
+    border: 1px solid var(--border-strong, #cbd5e1);
+    border-radius: 12px;
     background: var(--surface, #fff);
-    color: var(--text, #172b4d);
+    color: var(--text, #0f172a);
     font: inherit;
+    box-shadow: var(--shadow-xs);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .news-search input:focus {
+    outline: none;
+    border-color: var(--primary, #0b6bcb);
+    box-shadow: 0 0 0 3px rgba(11, 107, 203, 0.12);
   }
 
   .news-status {
     margin-bottom: 16px;
-    color: var(--muted, #5a6a82);
+    color: var(--muted, #5b6b82);
     font-size: 13.5px;
   }
 
@@ -419,17 +450,30 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
   }
 
   .news-card {
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     border: 1px solid var(--border, #e2e8f0);
-    border-radius: 14px;
+    border-radius: 16px;
     background: var(--surface, #fff);
+    box-shadow: var(--shadow-xs);
     content-visibility: auto;
-    contain-intrinsic-size: auto 320px;
-    transition: border-color 0.15s ease;
+    contain-intrinsic-size: auto 340px;
+    transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .news-card[hidden] {
+    display: none;
   }
 
   .news-card:hover {
     border-color: #93c5fd;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .news-image-link {
+    display: block;
   }
 
   .news-image-wrapper,
@@ -437,7 +481,7 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
     width: 100%;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    background: #f1f5f9;
+    background: #eef2f7;
   }
 
   .news-image-wrapper img {
@@ -447,8 +491,7 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
     object-fit: cover;
   }
 
-  .news-image-placeholder,
-  .news-image-fallback {
+  .news-image-placeholder {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -456,22 +499,27 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
   }
 
   .news-card-body {
-    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 18px;
   }
 
   .news-category {
     display: inline-block;
+    align-self: flex-start;
     padding: 4px 10px;
     border-radius: 9999px;
-    background: var(--primary-subtle, #e8f3fc);
-    color: var(--primary, #0b6bcb);
-    font-size: 11.5px;
+    background: var(--primary-subtle, #e8f2fd);
+    color: var(--primary-dark, #074f9c);
+    font-size: 11px;
     font-weight: 700;
   }
 
   .news-card-title {
     margin: 10px 0 6px;
     font-size: 16.5px;
+    font-weight: 750;
     line-height: 1.4;
   }
 
@@ -481,45 +529,27 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
 
   .news-date {
     display: block;
-    color: var(--muted, #5a6a82);
+    color: var(--muted, #5b6b82);
     font-size: 12px;
   }
 
   .news-excerpt {
-    margin: 10px 0;
-    color: var(--muted, #5a6a82);
+    margin: 10px 0 12px;
+    color: var(--muted, #5b6b82);
     font-size: 13.5px;
     line-height: 1.6;
   }
 
   .news-source {
-    margin: 8px 0 0;
-    color: var(--muted, #5a6a82);
+    margin: auto 0 0;
+    padding-top: 10px;
+    border-top: 1px solid #f1f5f9;
+    color: var(--muted, #5b6b82);
     font-size: 12px;
+    font-weight: 600;
   }
 
-  .load-more-news {
-    display: block;
-    margin: 24px auto 0;
-    padding: 12px 24px;
-    border: 0;
-    border-radius: 10px;
-    background: var(--primary, #0b6bcb);
-    color: #fff;
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  .load-more-news:disabled {
-    opacity: 0.6;
-    cursor: wait;
-  }
-
-  .load-more-news[hidden] {
-    display: none;
-  }
-
-  @media (max-width: 850px) {
+  @media (max-width: 880px) {
     .news-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

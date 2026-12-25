@@ -1,7 +1,10 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
 import { supabase } from "../../lib/supabase";
 import {
+  SITE_URL,
   buildBreadcrumbJsonLd,
   buildJobPostingJsonLd,
   ensureMinMetaDescription,
@@ -52,7 +55,6 @@ export async function getStaticPaths() {
     }> = [];
     const total = uniqueJobs.length;
     if (total > 1) {
-      // Ambil 3 lowongan berikutnya + 3 lowongan dari provinsi yang sama / sekitar agar graf internal link merata
       const picked = new Set<string>([job.slug]);
       const sameProvince = job.province
         ? uniqueJobs.filter((j) => j.slug !== job.slug && j.province === job.province).slice(0, 3)
@@ -104,11 +106,13 @@ const description = ensureMinMetaDescription(
   110
 );
 
+const detailPath = getJobDetailPath(job.slug);
+const canonicalUrl = `${SITE_URL}${detailPath}`;
 const jobSchema = buildJobPostingJsonLd(job);
 const breadcrumbSchema = buildBreadcrumbJsonLd([
   { name: "Beranda", url: "/" },
   { name: "Lowongan Kerja", url: "/lowongan/" },
-  { name: job.title, url: getJobDetailPath(job.slug) },
+  { name: job.title, url: detailPath },
 ]);
 const jsonLd = serializeJsonLd(jobSchema);
 const breadcrumbJsonLd = serializeJsonLd(breadcrumbSchema);
@@ -122,6 +126,13 @@ const salaryText = hasSalary
       job.salary_min != null && job.salary_max != null ? " – " : ""
     }${job.salary_max != null ? `Rp${Number(job.salary_max).toLocaleString("id-ID")}` : ""}`
   : null;
+const initials = (job.company_name || "PT")
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((w: string) => w[0])
+  .join("")
+  .toUpperCase();
 ---
 
 <BaseLayout
@@ -134,19 +145,7 @@ const salaryText = hasSalary
     <script type="application/ld+json" set:html={breadcrumbJsonLd} />
   </Fragment>
 
-  <header class="site-header">
-    <div class="container navbar">
-      <a class="brand" href="/" aria-label="Info Loker Kita beranda">
-        <img src="/favicon.svg" alt="Logo Info Loker Kita" width="38" height="38" class="brand-logo-icon" />
-        <span>Info Loker <span>Kita</span></span>
-      </a>
-      <nav class="nav-links" aria-label="Navigasi utama">
-        <a href="/">Beranda</a>
-        <a href="/lowongan/">Lowongan</a>
-        <a href="/berita/">Berita</a>
-      </nav>
-    </div>
-  </header>
+  <SiteHeader active="lowongan" />
 
   <main class="section">
     <div class="container">
@@ -158,74 +157,148 @@ const salaryText = hasSalary
         <span aria-current="page">{job.title}</span>
       </nav>
 
-      <article class="job-card">
-        <h1>{job.title}</h1>
-
-        <div class="job-company">
-          {job.company_logo && (
-            <img
-              src={job.company_logo}
-              alt={`Logo ${job.company_name || "perusahaan"}`}
-              width="48"
-              height="48"
-              loading="lazy"
-              referrerpolicy="no-referrer"
-            />
-          )}
-          <h2>{job.company_name || "Perusahaan tidak diketahui"}</h2>
+      <article class="detail-card">
+        <div class="job-detail-header">
+          <div class="detail-header-main">
+            <div class="detail-logo" id="detail-company-logo">
+              {job.company_logo ? (
+                <img
+                  src={job.company_logo}
+                  alt={`Logo ${job.company_name || "perusahaan"}`}
+                  width="56"
+                  height="56"
+                  loading="eager"
+                  referrerpolicy="no-referrer"
+                  data-initials={initials}
+                />
+              ) : (
+                initials
+              )}
+            </div>
+            <div>
+              <h1>{job.title}</h1>
+              <p class="detail-company-name">{job.company_name || "Perusahaan tidak diketahui"}</p>
+              <div class="job-meta-row" style="margin-top: 8px;">
+                <span class="job-badge job-badge-location">📍 {job.location || job.city || "Indonesia"}</span>
+                <span class="job-badge job-badge-type">{job.employment_type || "Penuh Waktu"}</span>
+                <span class="job-badge job-badge-verified">🛡️ Sumber Resmi</span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <p><strong>Lokasi:</strong> {job.location || job.city || "Indonesia"}</p>
-        {job.province && <p><strong>Provinsi:</strong> {job.province}</p>}
-        {job.employment_type && (
-          <p><strong>Tipe pekerjaan:</strong> {job.employment_type}</p>
-        )}
-        {job.education && <p><strong>Pendidikan:</strong> {job.education}</p>}
-        {job.experience && <p><strong>Pengalaman:</strong> {job.experience}</p>}
-        {salaryText && <p><strong>Perkiraan gaji:</strong> {salaryText}</p>}
-        <p>
-          <strong>Tanggal akhir informasi:</strong>{" "}
-          {formatJakartaDate(job.deadline)}
-        </p>
-        <p class="deadline-note">
-          Tanggal akhir informasi ini bukan jaminan batas pendaftaran resmi dari perusahaan.
-          Periksa kembali informasi pada sumber rekrutmen resmi.
-        </p>
+        <div class="job-specs-grid">
+          <div class="job-spec-item">
+            <span class="job-spec-label">Lokasi Kerja</span>
+            <span class="job-spec-value">{job.location || job.city || "Indonesia"}</span>
+          </div>
+          {job.province && (
+            <div class="job-spec-item">
+              <span class="job-spec-label">Provinsi</span>
+              <span class="job-spec-value">{job.province}</span>
+            </div>
+          )}
+          <div class="job-spec-item">
+            <span class="job-spec-label">Tipe Pekerjaan</span>
+            <span class="job-spec-value">{job.employment_type || "Penuh Waktu"}</span>
+          </div>
+          {job.education && (
+            <div class="job-spec-item">
+              <span class="job-spec-label">Pendidikan</span>
+              <span class="job-spec-value">{job.education}</span>
+            </div>
+          )}
+          {job.experience && (
+            <div class="job-spec-item">
+              <span class="job-spec-label">Pengalaman</span>
+              <span class="job-spec-value">{job.experience}</span>
+            </div>
+          )}
+          {salaryText && (
+            <div class="job-spec-item">
+              <span class="job-spec-label">Perkiraan Gaji</span>
+              <span class="job-spec-value">{salaryText}</span>
+            </div>
+          )}
+          <div class="job-spec-item">
+            <span class="job-spec-label">Dipublikasikan</span>
+            <span class="job-spec-value">{formatJakartaDate(job.published_at)}</span>
+          </div>
+          <div class="job-spec-item">
+            <span class="job-spec-label">Batas Informasi</span>
+            <span class="job-spec-value">{formatJakartaDate(job.deadline)}</span>
+          </div>
+        </div>
 
-        <hr />
-
-        <h2>Deskripsi Lowongan</h2>
-        <div class="job-description">{cleanDescription || "Informasi deskripsi belum tersedia."}</div>
+        <section class="detail-section">
+          <h2>Deskripsi Lowongan</h2>
+          <div class="job-description detail-body">
+            {cleanDescription || "Informasi deskripsi belum tersedia."}
+          </div>
+        </section>
 
         {requirements.length > 0 && (
-          <>
-            <h2>Persyaratan & Keahlian</h2>
-            <ul>
+          <section class="detail-section">
+            <h2>Persyaratan &amp; Keahlian</h2>
+            <ul class="detail-list">
               {requirements.map((item: string) => (
                 <li>{item}</li>
               ))}
             </ul>
-          </>
+          </section>
         )}
 
         {job.benefits && (
-          <>
-            <h2>Benefit</h2>
-            <p>{job.benefits}</p>
-          </>
+          <section class="detail-section">
+            <h2>Benefit &amp; Fasilitas</h2>
+            <p class="detail-body">{job.benefits}</p>
+          </section>
         )}
 
         <div class="job-detail-actions">
           {applyUrl && (
-            <a href={applyUrl} target="_blank" rel="nofollow noopener noreferrer" class="btn btn-primary">
+            <a
+              href={applyUrl}
+              target="_blank"
+              rel="nofollow noopener noreferrer"
+              class="btn btn-primary"
+            >
               Lamar / Lihat Pendaftaran Resmi ↗
             </a>
           )}
           {job.source_url && job.source_url !== applyUrl && (
-            <a href={job.source_url} target="_blank" rel="nofollow noopener noreferrer" class="btn btn-secondary">
+            <a
+              href={job.source_url}
+              target="_blank"
+              rel="nofollow noopener noreferrer"
+              class="btn btn-secondary"
+            >
               Sumber Resmi ↗
             </a>
           )}
+        </div>
+
+        <div class="trust-callout" role="note">
+          <span class="trust-callout-icon" aria-hidden="true">⚠️</span>
+          <div>
+            <strong>Waspada Penipuan Rekrutmen:</strong> Info Loker Kita tidak pernah memungut biaya apapun.
+            Tanggal batas informasi bukan jaminan batas pendaftaran resmi perusahaan—selalu verifikasi melalui tautan sumber resmi.
+          </div>
+        </div>
+
+        <div class="share-row">
+          <span class="share-label">Bagikan lowongan:</span>
+          <a
+            href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`Info Lowongan: ${job.title} di ${job.company_name || "Perusahaan"} ${canonicalUrl}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-share btn-share-wa"
+          >
+            💬 WhatsApp
+          </a>
+          <button type="button" class="btn-share btn-share-copy" id="job-share-copy-btn">
+            🔗 Salin Tautan
+          </button>
         </div>
       </article>
 
@@ -253,6 +326,33 @@ const salaryText = hasSalary
       <p class="back-link"><a href="/lowongan/">← Kembali ke daftar lowongan</a></p>
     </div>
   </main>
+
+  <SiteFooter />
+
+  <script>
+    const logoBox = document.querySelector("#detail-company-logo");
+    logoBox?.addEventListener(
+      "error",
+      (e) => {
+        const img = e.target;
+        if (img instanceof HTMLImageElement && img.dataset.initials) {
+          img.replaceWith(document.createTextNode(img.dataset.initials));
+        }
+      },
+      true
+    );
+
+    const copyBtn = document.querySelector<HTMLButtonElement>("#job-share-copy-btn");
+    copyBtn?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        copyBtn.textContent = "Tersalin! ✅";
+        setTimeout(() => { copyBtn.textContent = "🔗 Salin Tautan"; }, 2500);
+      } catch {
+        copyBtn.textContent = "Berhasil!";
+      }
+    });
+  </script>
 </BaseLayout>
 
 <style>
@@ -262,116 +362,188 @@ const salaryText = hasSalary
     align-items: center;
     gap: 8px;
     max-width: 900px;
-    margin: 0 auto 14px;
+    margin: 0 auto 16px;
     font-size: 13.5px;
-    color: var(--muted, #64748b);
+    color: var(--muted, #5b6b82);
   }
 
   .job-breadcrumbs a {
     color: var(--primary, #0b6bcb);
     font-weight: 600;
-    text-decoration: none;
   }
 
   .job-breadcrumbs a:hover {
     text-decoration: underline;
   }
 
-  .job-card {
-    background: var(--card, #fff);
-    padding: 24px;
-    border-radius: 14px;
-    margin: 20px auto;
+  .detail-card {
+    background: var(--surface, #fff);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 18px;
+    padding: 30px;
+    margin: 0 auto;
     max-width: 900px;
+    box-shadow: var(--shadow-sm);
   }
 
-  .job-company {
+  .detail-header-main {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 18px 0;
+    align-items: flex-start;
+    gap: 16px;
+    width: 100%;
   }
 
-  .job-company img {
+  .detail-logo {
+    width: 58px;
+    height: 58px;
+    min-width: 58px;
+    border-radius: 14px;
+    border: 1px solid #e2ecf8;
+    background: var(--primary-subtle, #e8f2fd);
+    color: var(--primary, #0b6bcb);
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    font-weight: 800;
+    overflow: hidden;
+  }
+
+  .detail-logo img {
+    width: 100%;
+    height: 100%;
     object-fit: contain;
-    border-radius: 8px;
+    background: #fff;
+    padding: 5px;
   }
 
-  .job-company h2 {
-    font-size: 18px;
+  .detail-header-main h1 {
+    margin: 0 0 6px;
+    font-size: clamp(22px, 4vw, 31px);
+    font-weight: 800;
+    line-height: 1.24;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+
+  .detail-company-name {
     margin: 0;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--text-secondary, #334155);
   }
 
-  .job-description {
+  .detail-section {
+    margin-top: 26px;
+  }
+
+  .detail-section h2 {
+    margin: 0 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border, #e2e8f0);
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .detail-body {
+    color: #334155;
+    font-size: 15px;
+    line-height: 1.78;
     white-space: pre-line;
-    line-height: 1.7;
     overflow-wrap: anywhere;
   }
 
-  .deadline-note {
-    font-size: 13px;
-    opacity: .75;
+  .detail-list {
+    margin: 0;
+    padding-left: 20px;
+    color: #334155;
+    font-size: 15px;
+    line-height: 1.75;
   }
 
-  .job-detail-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 24px;
+  .detail-list li {
+    margin-bottom: 6px;
   }
 
   .related-jobs {
     max-width: 900px;
-    margin: 28px auto 18px;
+    margin: 34px auto 18px;
   }
 
   .related-jobs h2 {
-    font-size: 1.15rem;
+    font-size: 20px;
+    font-weight: 800;
     margin: 0 0 14px;
+    letter-spacing: -0.3px;
   }
 
   .related-jobs-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: 12px;
   }
 
   .related-job-card {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 14px 16px;
-    background: var(--card, #fff);
+    gap: 5px;
+    padding: 16px;
+    background: var(--surface, #fff);
     border: 1px solid var(--border, #e2e8f0);
-    border-radius: 12px;
-    text-decoration: none;
-    color: inherit;
-    transition: border-color 0.2s ease, transform 0.15s ease;
+    border-radius: 14px;
+    box-shadow: var(--shadow-xs);
+    transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
   }
 
   .related-job-card:hover {
-    border-color: var(--primary, #0b6bcb);
+    border-color: #93c5fd;
     transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
   }
 
   .related-job-card strong {
-    font-size: 0.95rem;
+    font-size: 15px;
+    font-weight: 700;
     color: var(--primary, #0b6bcb);
-    line-height: 1.35;
+    line-height: 1.38;
   }
 
   .related-job-card span {
-    font-size: 0.85rem;
+    font-size: 13.5px;
     font-weight: 600;
+    color: var(--text-secondary, #334155);
   }
 
   .related-job-card small {
-    font-size: 0.8rem;
-    color: var(--muted, #64748b);
+    font-size: 12px;
+    color: var(--muted, #5b6b82);
   }
 
   .back-link {
     max-width: 900px;
-    margin: 16px auto 0;
+    margin: 18px auto 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary, #0b6bcb);
+  }
+
+  .back-link a:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 640px) {
+    .detail-card {
+      padding: 20px 16px;
+      border-radius: 14px;
+    }
+
+    .detail-header-main {
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .job-detail-actions .btn {
+      width: 100%;
+    }
   }
 </style>

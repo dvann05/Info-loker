@@ -1,5 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
 ---
 
 <BaseLayout
@@ -7,19 +9,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   description="Halaman yang kamu cari tidak ditemukan atau lowongan sudah ditutup."
   robots="noindex,follow"
 >
-  <header class="site-header">
-    <div class="container navbar">
-      <a class="brand" href="/" aria-label="Info Loker Kita beranda">
-        <img src="/favicon.svg" alt="Logo Info Loker Kita" width="38" height="38" class="brand-logo-icon" />
-        <span>Info Loker <span>Kita</span></span>
-      </a>
-      <nav class="nav-links" aria-label="Navigasi utama">
-        <a href="/">Beranda</a>
-        <a href="/lowongan/">Lowongan</a>
-        <a href="/berita/">Berita</a>
-      </nav>
-    </div>
-  </header>
+  <SiteHeader active="none" />
 
   <main class="section">
     <div class="container not-found-box">
@@ -35,6 +25,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       </div>
     </div>
   </main>
+
+  <SiteFooter />
 </BaseLayout>
 
 <style>

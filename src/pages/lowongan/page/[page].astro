@@ -1,11 +1,12 @@
 ---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
+import SiteHeader from "../../../components/SiteHeader.astro";
+import SiteFooter from "../../../components/SiteFooter.astro";
+import JobCard from "../../../components/JobCard.astro";
 import { supabase } from "../../../lib/supabase";
 import {
   fetchAllSupabaseRows,
-  formatJakartaDate,
   getJakartaToday,
-  getJobDetailPath,
 } from "../../../lib/seo";
 
 export const prerender = true;
@@ -104,19 +105,7 @@ const pageDescription = `Daftar lowongan kerja terbaru halaman ${currentPage} da
     {nextUrl && <link rel="next" href={`https://infolokerkita.web.id${nextUrl}`} />}
   </Fragment>
 
-  <header class="site-header">
-    <div class="container navbar">
-      <a class="brand" href="/" aria-label="Info Loker Kita beranda">
-        <img src="/favicon.svg" alt="Logo Info Loker Kita" width="34" height="34" class="brand-logo-icon" />
-        <span>Info Loker <span>Kita</span></span>
-      </a>
-      <nav class="nav-links" aria-label="Navigasi utama">
-        <a href="/">Beranda</a>
-        <a href="/lowongan/">Lowongan</a>
-        <a href="/berita/">Berita</a>
-      </nav>
-    </div>
-  </header>
+  <SiteHeader active="lowongan" />
 
   <main class="section">
     <div class="container">
@@ -125,72 +114,15 @@ const pageDescription = `Daftar lowongan kerja terbaru halaman ${currentPage} da
           <h1>Daftar lowongan kerja — Halaman {currentPage}</h1>
           <p>
             Menampilkan halaman {currentPage} dari {totalPages} ({totalJobs} lowongan aktif).{" "}
-            <a href="/lowongan/">Buka pencarian & filter lokasi →</a>
+            <a href="/lowongan/" class="section-link">Buka pencarian &amp; filter lokasi →</a>
           </p>
         </div>
       </div>
 
-      <div class="job-grid">
-        {jobs.map((job) => {
-          const cleanDesc = (job.description || "")
-            .replace(/\\n/g, "\n")
-            .replace(/\n{3,}/g, "\n\n")
-            .trim();
-          const snippet = cleanDesc.length > 140 ? `${cleanDesc.slice(0, 140).trimEnd()}…` : cleanDesc;
-          const initials = (job.company_name || "PT")
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((w) => w[0])
-            .join("")
-            .toUpperCase();
-          return (
-            <article class="job-card">
-              <div class="job-company">
-                <div class="company-logo">
-                  {job.company_logo ? (
-                    <img
-                      src={job.company_logo}
-                      alt={`Logo ${job.company_name || "perusahaan"}`}
-                      width="40"
-                      height="40"
-                      loading="lazy"
-                      decoding="async"
-                      referrerpolicy="no-referrer"
-                    />
-                  ) : (
-                    initials
-                  )}
-                </div>
-                <span>{job.company_name || "Perusahaan tidak diketahui"}</span>
-              </div>
-              <h2><a href={getJobDetailPath(job.slug)}>{job.title}</a></h2>
-              <div class="job-meta-row">
-                <span class="job-badge job-badge-location">📍 {job.location || "Indonesia"}</span>
-                <span class="job-badge job-badge-type">{job.employment_type || "Penuh Waktu"}</span>
-                {job.published_at && (
-                  <span class="job-badge job-badge-date">
-                    ⏱ {formatJakartaDate(job.published_at, { day: "numeric", month: "short", year: "numeric" })}
-                  </span>
-                )}
-              </div>
-              <p class="job-description">{snippet}</p>
-              <div class="job-card-actions">
-                <a href={getJobDetailPath(job.slug)} class="job-source">Lihat detail →</a>
-                {job.source_url && (
-                  <a href={job.source_url} target="_blank" rel="nofollow noopener noreferrer" class="job-source job-source-muted">
-                    Sumber resmi ↗
-                  </a>
-                )}
-                {job.apply_url && (
-                  <a href={job.apply_url} target="_blank" rel="nofollow noopener noreferrer" class="btn btn-primary">
-                    Lamar ↗
-                  </a>
-                )}
-              </div>
-            </article>
-          );
-        })}
+      <div id="job-list" class="job-grid">
+        {jobs.map((job) => (
+          <JobCard job={job} headingTag="h2" showApplyButton={true} />
+        ))}
       </div>
 
       <nav class="pagination" aria-label="Navigasi halaman lowongan">
@@ -220,4 +152,19 @@ const pageDescription = `Daftar lowongan kerja terbaru halaman ${currentPage} da
       </p>
     </div>
   </main>
+
+  <SiteFooter />
+
+  <script>
+    document.querySelector("#job-list")?.addEventListener(
+      "error",
+      (e) => {
+        const img = e.target;
+        if (img instanceof HTMLImageElement && img.dataset.initials) {
+          img.replaceWith(document.createTextNode(img.dataset.initials));
+        }
+      },
+      true
+    );
+  </script>
 </BaseLayout>

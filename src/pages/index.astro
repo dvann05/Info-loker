@@ -1,8 +1,11 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import JobCard from "../components/JobCard.astro";
 import { supabase } from "../lib/supabase";
-import { formatJakartaDate, getJakartaToday, getJobDetailPath } from "../lib/seo";
+import { getLocalNews } from "../lib/local-news";
+import { formatJakartaDate, getJakartaToday, getNewsDetailPath } from "../lib/seo";
 
 const todayWib = getJakartaToday();
 let initialJobs: Array<{
@@ -17,12 +20,14 @@ let initialJobs: Array<{
   apply_url: string | null;
   published_at: string | null;
 }> = [];
+let totalActiveJobs = 0;
 
 try {
-  const { data } = await supabase
+  const { data, count } = await supabase
     .from("jobs")
     .select(
-      "slug,title,company_name,company_logo,location,employment_type,description,source_url,apply_url,published_at"
+      "slug,title,company_name,company_logo,location,employment_type,description,source_url,apply_url,published_at",
+      { count: "exact" }
     )
     .eq("status", "published")
     .not("slug", "is", null)
@@ -33,36 +38,26 @@ try {
     .order("slug", { ascending: true })
     .limit(12);
   initialJobs = (data ?? []).filter((j) => Boolean(j.slug));
+  totalActiveJobs = count ?? initialJobs.length;
 } catch {
   initialJobs = [];
 }
+
+const allNews = getLocalNews();
+const latestNews = allNews.slice(0, 3);
 ---
 
 <BaseLayout
   title="Info Loker Kita — Portal Lowongan Kerja Terbaru Indonesia"
   description="Cari info lowongan kerja terbaru di Info Loker Kita berdasarkan posisi, perusahaan, dan lokasi di seluruh Indonesia. Periksa sumber resmi sebelum melamar."
 >
-  <header class="site-header">
-    <div class="container navbar">
-      <a class="brand" href="/" aria-label="Info Loker Kita beranda">
-        <img src="/favicon.svg" alt="Logo Info Loker Kita" width="34" height="34" class="brand-logo-icon" />
-        <span>Info Loker <span>Kita</span></span>
-      </a>
-      <nav class="nav-links" aria-label="Navigasi utama">
-        <a href="/berita/">Berita</a>
-        <a href="/lowongan/">Lowongan Kerja</a>
-        <a href="#tentang">Tentang</a>
-        <a href="#panduan">Panduan</a>
-        <a class="nav-cta" href="/lowongan/">Cari Kerja ↗</a>
-      </nav>
-    </div>
-  </header>
+  <SiteHeader active="home" />
 
   <main>
     <section class="hero">
       <div class="container hero-content">
         <div class="eyebrow">
-          <span class="eyebrow-dot"></span>
+          <span class="eyebrow-dot" aria-hidden="true"></span>
           INFO LOKER KITA — INFORMASI KERJA RESMI
         </div>
 
@@ -105,8 +100,20 @@ try {
           </button>
         </form>
 
+        <div class="hero-stats" aria-label="Ringkasan portal">
+          <span class="hero-stat">
+            💼 <strong>{totalActiveJobs > 0 ? totalActiveJobs.toLocaleString("id-ID") : "Terbaru"}</strong> lowongan aktif
+          </span>
+          <span class="hero-stat">
+            📰 <strong>{allNews.length}</strong> berita dunia kerja
+          </span>
+          <span class="hero-stat">
+            🛡️ <strong>100% Gratis</strong> tanpa pungutan
+          </span>
+        </div>
+
         <p class="hero-note">
-          Selalu periksa informasi dan tautan rekrutmen resmi sebelum melamar. 100% gratis tanpa pungutan.
+          Selalu periksa informasi dan tautan rekrutmen resmi sebelum melamar.
         </p>
       </div>
     </section>
@@ -121,44 +128,44 @@ try {
         </div>
         <div class="category-grid">
           <a href="/lowongan/?q=Operator+Produksi" class="category-chip">
-            <span class="cat-icon">🏭</span>
+            <span class="cat-icon" aria-hidden="true">🏭</span>
             <span class="cat-info">
-              <strong>Manufaktur & Pabrik</strong>
+              <strong>Manufaktur &amp; Pabrik</strong>
               <small>Operator, QA, Teknisi</small>
             </span>
           </a>
           <a href="/lowongan/?q=Gudang" class="category-chip">
-            <span class="cat-icon">📦</span>
+            <span class="cat-icon" aria-hidden="true">📦</span>
             <span class="cat-info">
-              <strong>Gudang & Logistik</strong>
+              <strong>Gudang &amp; Logistik</strong>
               <small>Staff Gudang, Driver</small>
             </span>
           </a>
           <a href="/lowongan/?q=Administrasi" class="category-chip">
-            <span class="cat-icon">💼</span>
+            <span class="cat-icon" aria-hidden="true">💼</span>
             <span class="cat-info">
               <strong>Administrasi</strong>
               <small>Admin, Data Entry, HR</small>
             </span>
           </a>
           <a href="/lowongan/?q=Sales" class="category-chip">
-            <span class="cat-icon">🛒</span>
+            <span class="cat-icon" aria-hidden="true">🛒</span>
             <span class="cat-info">
-              <strong>Ritel & Penjualan</strong>
+              <strong>Ritel &amp; Penjualan</strong>
               <small>Kasir, Pramuniaga, SPG</small>
             </span>
           </a>
           <a href="/lowongan/?q=Teknisi" class="category-chip">
-            <span class="cat-icon">🔧</span>
+            <span class="cat-icon" aria-hidden="true">🔧</span>
             <span class="cat-info">
-              <strong>Teknik & Otomotif</strong>
+              <strong>Teknik &amp; Otomotif</strong>
               <small>Mekanik, Maintenance</small>
             </span>
           </a>
           <a href="/lowongan/?q=IT" class="category-chip">
-            <span class="cat-icon">💻</span>
+            <span class="cat-icon" aria-hidden="true">💻</span>
             <span class="cat-info">
-              <strong>Teknologi & IT</strong>
+              <strong>Teknologi &amp; IT</strong>
               <small>Staff IT, Desain</small>
             </span>
           </a>
@@ -178,70 +185,67 @@ try {
 
         {initialJobs.length > 0 ? (
           <div id="job-list" class="job-grid">
-            {initialJobs.map((job) => {
-              const cleanDesc = (job.description || "").replace(/\\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-              const snippet = cleanDesc.length > 140 ? `${cleanDesc.slice(0, 140).trimEnd()}…` : cleanDesc;
-              const initials = (job.company_name || "PT")
-                .split(/\s+/)
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((w) => w[0])
-                .join("")
-                .toUpperCase();
-              return (
-                <article class="job-card">
-                  <div class="job-company">
-                    <div class="company-logo">
-                      {job.company_logo ? (
-                        <img
-                          src={job.company_logo}
-                          alt={`Logo ${job.company_name || "perusahaan"}`}
-                          width="40"
-                          height="40"
-                          loading="lazy"
-                          decoding="async"
-                          referrerpolicy="no-referrer"
-                          data-initials={initials}
-                        />
-                      ) : (
-                        initials
-                      )}
-                    </div>
-                    <span>{job.company_name || "Perusahaan tidak diketahui"}</span>
-                  </div>
-                  <h3><a href={getJobDetailPath(job.slug)}>{job.title}</a></h3>
-                  <div class="job-meta-row">
-                    <span class="job-badge job-badge-location">📍 {job.location || "Indonesia"}</span>
-                    <span class="job-badge job-badge-type">{job.employment_type || "Penuh Waktu"}</span>
-                    {job.published_at && (
-                      <span class="job-badge job-badge-date">⏱ {formatJakartaDate(job.published_at, { day: "numeric", month: "short", year: "numeric" })}</span>
-                    )}
-                  </div>
-                  <p class="job-description">{snippet}</p>
-                  <div class="job-card-actions">
-                    <a href={getJobDetailPath(job.slug)} class="job-source">Lihat detail →</a>
-                    {job.source_url && (
-                      <a href={job.source_url} target="_blank" rel="nofollow noopener noreferrer" class="job-source job-source-muted">Sumber resmi ↗</a>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+            {initialJobs.map((job) => (
+              <JobCard job={job} headingTag="h3" />
+            ))}
           </div>
         ) : (
           <div class="empty-state">
-            <div class="empty-state-icon">💼</div>
+            <div class="empty-state-icon" aria-hidden="true">💼</div>
             <h3 class="empty-state-title">Lihat daftar lowongan terbaru</h3>
             <p class="empty-state-desc">Buka halaman lowongan kerja untuk menelusuri seluruh peluang yang tersedia.</p>
             <a href="/lowongan/" class="btn btn-primary">Buka Daftar Lowongan →</a>
           </div>
         )}
 
-        <div style="text-align: center; margin-top: 24px;">
+        <div style="text-align: center; margin-top: 28px;">
           <a href="/lowongan/" class="btn btn-primary">Lihat Semua Lowongan Kerja →</a>
         </div>
       </div>
     </section>
+
+    {latestNews.length > 0 && (
+      <section class="section" id="berita-terbaru">
+        <div class="container">
+          <div class="section-heading">
+            <div>
+              <h2>Berita dunia kerja terbaru</h2>
+              <p>Update kebijakan, ekonomi, dan info penting bagi pencari kerja.</p>
+            </div>
+            <a href="/berita/" class="section-link">Semua berita →</a>
+          </div>
+
+          <div class="news-preview-grid">
+            {latestNews.map((article) => (
+              <article class="news-preview-card">
+                <a href={getNewsDetailPath(article.slug)} class="news-preview-thumb" aria-label={article.title}>
+                  {article.image_url ? (
+                    <img
+                      src={article.image_url}
+                      alt={article.image_alt || article.title}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <div class="news-image-placeholder" aria-hidden="true">📰</div>
+                  )}
+                </a>
+                <div class="news-preview-body">
+                  <span class="news-preview-cat">{article.category}</span>
+                  <h3>
+                    <a href={getNewsDetailPath(article.slug)}>{article.title}</a>
+                  </h3>
+                  {article.excerpt && <p>{article.excerpt}</p>}
+                  <time datetime={article.published_at ?? undefined}>
+                    {formatJakartaDate(article.published_at, { day: "numeric", month: "short", year: "numeric" })}
+                  </time>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
 
     <section class="section" id="tentang">
       <div class="container">
@@ -256,19 +260,19 @@ try {
           <article class="feature-card">
             <div class="feature-icon" aria-hidden="true">⌕</div>
             <h3>Pencarian terarah</h3>
-            <p>Temukan lowongan berdasarkan kata kunci dan lokasi kerja.</p>
+            <p>Temukan lowongan berdasarkan kata kunci posisi dan filter lokasi wilayah.</p>
           </article>
 
           <article class="feature-card">
             <div class="feature-icon" aria-hidden="true">✓</div>
             <h3>Sumber rekrutmen</h3>
-            <p>Periksa sumber dan tautan rekrutmen asli sebelum melamar.</p>
+            <p>Periksa sumber dan tautan rekrutmen asli perusahaan sebelum melamar.</p>
           </article>
 
           <article class="feature-card">
             <div class="feature-icon" aria-hidden="true">◷</div>
             <h3>Tanggal yang jelas</h3>
-            <p>Periksa tanggal publikasi dan batas pendaftaran lowongan.</p>
+            <p>Pantau tanggal publikasi dan batas informasi lowongan yang masih aktif.</p>
           </article>
         </div>
       </div>

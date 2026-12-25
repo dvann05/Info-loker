@@ -1,5 +1,7 @@
 ---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
+import SiteHeader from "../../../components/SiteHeader.astro";
+import SiteFooter from "../../../components/SiteFooter.astro";
 import { getCollection } from "astro:content";
 import { supabase } from "../../../lib/supabase";
 import {
@@ -108,19 +110,7 @@ const pageDescription = `Arsip berita dunia kerja, industri, ekonomi, dan tips k
     {nextUrl && <link rel="next" href={`https://infolokerkita.web.id${nextUrl}`} />}
   </Fragment>
 
-  <header class="site-header">
-    <div class="container navbar">
-      <a class="brand" href="/" aria-label="Info Loker Kita beranda">
-        <img src="/favicon.svg" alt="Logo Info Loker Kita" width="34" height="34" class="brand-logo-icon" />
-        <span>Info Loker <span>Kita</span></span>
-      </a>
-      <nav class="nav-links" aria-label="Navigasi utama">
-        <a href="/">Beranda</a>
-        <a href="/lowongan/">Lowongan</a>
-        <a href="/berita/">Berita</a>
-      </nav>
-    </div>
-  </header>
+  <SiteHeader active="berita" />
 
   <main class="section">
     <div class="container">
@@ -185,6 +175,8 @@ const pageDescription = `Arsip berita dunia kerja, industri, ekonomi, dan tips k
       </nav>
     </div>
   </main>
+
+  <SiteFooter />
 </BaseLayout>
 
 <style>

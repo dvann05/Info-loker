@@ -1,0 +1,102 @@
+---
+import { formatJakartaDate, getJobDetailPath } from "../lib/seo";
+
+interface Props {
+  job: {
+    slug: string;
+    title: string;
+    company_name: string | null;
+    company_logo: string | null;
+    location: string | null;
+    employment_type: string | null;
+    description: string | null;
+    source_url: string | null;
+    apply_url: string | null;
+    published_at: string | null;
+  };
+  headingTag?: "h2" | "h3";
+  showApplyButton?: boolean;
+}
+
+const { job, headingTag = "h2", showApplyButton = false } = Astro.props;
+
+const cleanDesc = (job.description || "")
+  .replace(/\\n/g, "\n")
+  .replace(/\n{3,}/g, "\n\n")
+  .trim();
+const snippet = cleanDesc.length > 135 ? `${cleanDesc.slice(0, 135).trimEnd()}…` : cleanDesc;
+const initials = (job.company_name || "PT")
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((w) => w[0])
+  .join("")
+  .toUpperCase();
+const detailPath = getJobDetailPath(job.slug);
+---
+
+<article class="job-card">
+  <div class="job-company">
+    <div class="company-logo">
+      {job.company_logo ? (
+        <img
+          src={job.company_logo}
+          alt={`Logo ${job.company_name || "perusahaan"}`}
+          width="42"
+          height="42"
+          loading="lazy"
+          decoding="async"
+          referrerpolicy="no-referrer"
+          data-initials={initials}
+        />
+      ) : (
+        initials
+      )}
+    </div>
+    <div class="job-company-text">
+      <span class="job-company-name">{job.company_name || "Perusahaan tidak diketahui"}</span>
+      {job.published_at && (
+        <time class="job-company-date" datetime={job.published_at}>
+          {formatJakartaDate(job.published_at, { day: "numeric", month: "short", year: "numeric" })}
+        </time>
+      )}
+    </div>
+  </div>
+
+  {headingTag === "h3" ? (
+    <h3><a href={detailPath}>{job.title}</a></h3>
+  ) : (
+    <h2><a href={detailPath}>{job.title}</a></h2>
+  )}
+
+  <div class="job-meta-row">
+    <span class="job-badge job-badge-location">📍 {job.location || "Indonesia"}</span>
+    <span class="job-badge job-badge-type">{job.employment_type || "Penuh Waktu"}</span>
+  </div>
+
+  {snippet && <p class="job-description">{snippet}</p>}
+
+  <div class="job-card-actions">
+    <a href={detailPath} class="job-source">Lihat detail →</a>
+    {job.source_url && !showApplyButton && (
+      <a
+        href={job.source_url}
+        target="_blank"
+        rel="nofollow noopener noreferrer"
+        class="job-source job-source-muted"
+      >
+        Sumber ↗
+      </a>
+    )}
+    {showApplyButton && job.apply_url && (
+      <a
+        href={job.apply_url}
+        target="_blank"
+        rel="nofollow noopener noreferrer"
+        class="btn btn-primary"
+      >
+        Lamar ↗
+      </a>
+    )}
+  </div>
+</article>

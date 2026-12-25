@@ -1,8 +1,10 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
+import JobCard from "../../components/JobCard.astro";
 import { supabase } from "../../lib/supabase";
-import { formatJakartaDate, getJakartaToday, getJobDetailPath } from "../../lib/seo";
+import { getJakartaToday } from "../../lib/seo";
 
 const PAGE_SIZE = 18;
 const todayWib = getJakartaToday();
@@ -46,35 +48,32 @@ const ssrPageNumbers = Array.from(
   { length: Math.min(totalInitialPages, 5) },
   (_, idx) => idx + 1
 );
+
+const quickCategories = [
+  { label: "Operator Produksi", q: "Operator Produksi" },
+  { label: "Administrasi", q: "Administrasi" },
+  { label: "Gudang & Logistik", q: "Gudang" },
+  { label: "Sales & Kasir", q: "Sales" },
+  { label: "Teknisi", q: "Teknisi" },
+  { label: "IT & Desain", q: "IT" },
+];
 ---
 <BaseLayout
   title="Daftar Lowongan Kerja Terbaru | Info Loker Kita"
   description="Cari lowongan kerja terbaru di Info Loker Kita berdasarkan posisi, perusahaan, dan kota di seluruh Indonesia. Periksa sumber resmi sebelum melamar."
 >
-  <header class="site-header">
-    <div class="container navbar">
-      <a class="brand" href="/" aria-label="Info Loker Kita beranda">
-        <img src="/favicon.svg" alt="Logo Info Loker Kita" width="34" height="34" class="brand-logo-icon" />
-        <span>Info Loker <span>Kita</span></span>
-      </a>
-      <nav class="nav-links" aria-label="Navigasi utama">
-        <a href="/">Beranda</a>
-        <a href="/lowongan/">Lowongan</a>
-        <a href="/berita/">Berita</a>
-      </nav>
-    </div>
-  </header>
+  <SiteHeader active="lowongan" />
 
   <main class="section">
     <div class="container">
       <div class="section-heading">
         <div>
           <h1>Daftar lowongan kerja</h1>
-          <p>Temukan peluang kerja dan periksa sumber rekrutmen resminya.</p>
+          <p>Temukan peluang kerja terbaru dan periksa sumber rekrutmen resminya.</p>
         </div>
       </div>
 
-      <form id="search-form" class="search-panel">
+      <form id="search-form" class="search-panel" style="margin-top: 8px;">
         <div class="search-field">
           <label for="keyword">Posisi atau perusahaan</label>
           <input
@@ -100,6 +99,20 @@ const ssrPageNumbers = Array.from(
         <button class="btn btn-primary" type="submit">Cari ↗</button>
       </form>
 
+      <div class="quick-filters" aria-label="Filter cepat kategori">
+        <span class="quick-filter-label">Populer:</span>
+        <a href="/lowongan/" class="filter-pill" data-q="">Semua</a>
+        {quickCategories.map((cat) => (
+          <a
+            href={`/lowongan/?q=${encodeURIComponent(cat.q)}`}
+            class="filter-pill"
+            data-q={cat.q}
+          >
+            {cat.label}
+          </a>
+        ))}
+      </div>
+
       <p id="job-status" role="status" aria-live="polite">
         {initialJobs.length > 0 ? `${initialTotal} lowongan ditemukan. Halaman 1.` : "Memuat lowongan..."}
       </p>
@@ -110,58 +123,9 @@ const ssrPageNumbers = Array.from(
         data-ssr={initialJobs.length > 0 ? "1" : "0"}
         data-total={String(initialTotal)}
       >
-        {initialJobs.map((job) => {
-          const cleanDesc = (job.description || "").replace(/\\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-          const snippet = cleanDesc.length > 140 ? `${cleanDesc.slice(0, 140).trimEnd()}…` : cleanDesc;
-          const initials = (job.company_name || "PT")
-            .split(/\s+/)
-            .filter(Boolean)
-            .slice(0, 2)
-            .map((w) => w[0])
-            .join("")
-            .toUpperCase();
-          return (
-            <article class="job-card">
-              <div class="job-company">
-                <div class="company-logo">
-                  {job.company_logo ? (
-                    <img
-                      src={job.company_logo}
-                      alt={`Logo ${job.company_name || "perusahaan"}`}
-                      width="40"
-                      height="40"
-                      loading="lazy"
-                      decoding="async"
-                      referrerpolicy="no-referrer"
-                      data-initials={initials}
-                    />
-                  ) : (
-                    initials
-                  )}
-                </div>
-                <span>{job.company_name || "Perusahaan tidak diketahui"}</span>
-              </div>
-              <h2><a href={getJobDetailPath(job.slug)}>{job.title}</a></h2>
-              <div class="job-meta-row">
-                <span class="job-badge job-badge-location">📍 {job.location || "Indonesia"}</span>
-                <span class="job-badge job-badge-type">{job.employment_type || "Penuh Waktu"}</span>
-                {job.published_at && (
-                  <span class="job-badge job-badge-date">⏱ {formatJakartaDate(job.published_at, { day: "numeric", month: "short", year: "numeric" })}</span>
-                )}
-              </div>
-              <p class="job-description">{snippet}</p>
-              <div class="job-card-actions">
-                <a href={getJobDetailPath(job.slug)} class="job-source">Lihat detail →</a>
-                {job.source_url && (
-                  <a href={job.source_url} target="_blank" rel="nofollow noopener noreferrer" class="job-source job-source-muted">Sumber resmi ↗</a>
-                )}
-                {job.apply_url && (
-                  <a href={job.apply_url} target="_blank" rel="nofollow noopener noreferrer" class="btn btn-primary">Lamar ↗</a>
-                )}
-              </div>
-            </article>
-          );
-        })}
+        {initialJobs.map((job) => (
+          <JobCard job={job} headingTag="h2" showApplyButton={true} />
+        ))}
       </div>
 
       <nav id="pagination" class="pagination" aria-label="Navigasi halaman">
@@ -236,6 +200,14 @@ const ssrPageNumbers = Array.from(
 
     if (keywordInput) keywordInput.value = initialQuery;
 
+    // Tandai filter pill aktif
+    document.querySelectorAll<HTMLAnchorElement>(".filter-pill").forEach((pill) => {
+      const q = (pill.dataset.q || "").trim().toLowerCase();
+      if (q === initialQuery.toLowerCase() && !initialProvince && !initialCity && !initialDistrict) {
+        pill.classList.add("is-active");
+      }
+    });
+
     let currentPage = Math.max(1, Number(initialParams.get("page")) || 1);
 
     function escapeLike(value: string) {
@@ -294,7 +266,7 @@ const ssrPageNumbers = Array.from(
       }
 
       const frag = document.createDocumentFragment();
-      addPageButton(frag, "<<", currentPage - 1, false, currentPage === 1);
+      addPageButton(frag, "←", currentPage - 1, false, currentPage === 1);
 
       const start = Math.max(1, Math.min(currentPage - 2, totalPages - 4));
       const end = Math.min(totalPages, start + 4);
@@ -303,7 +275,7 @@ const ssrPageNumbers = Array.from(
         addPageButton(frag, String(page), page, page === currentPage);
       }
 
-      addPageButton(frag, ">>", currentPage + 1, false, currentPage >= totalPages);
+      addPageButton(frag, "→", currentPage + 1, false, currentPage >= totalPages);
       pagination.replaceChildren(frag);
     }
 
@@ -362,8 +334,8 @@ const ssrPageNumbers = Array.from(
         if (job.company_logo) {
           const image = document.createElement("img");
           image.alt = `Logo ${job.company_name}`;
-          image.width = 40;
-          image.height = 40;
+          image.width = 42;
+          image.height = 42;
           image.loading = "lazy";
           image.decoding = "async";
           image.referrerPolicy = "no-referrer";
@@ -376,9 +348,23 @@ const ssrPageNumbers = Array.from(
           logo.textContent = initials;
         }
 
+        const companyText = document.createElement("div");
+        companyText.className = "job-company-text";
+
         const companyName = document.createElement("span");
+        companyName.className = "job-company-name";
         companyName.textContent = job.company_name || "Perusahaan tidak diketahui";
-        company.append(logo, companyName);
+        companyText.append(companyName);
+
+        if (job.published_at) {
+          const dateEl = document.createElement("time");
+          dateEl.className = "job-company-date";
+          dateEl.dateTime = job.published_at;
+          dateEl.textContent = formatJakartaDate(job.published_at, { day: "numeric", month: "short", year: "numeric" });
+          companyText.append(dateEl);
+        }
+
+        company.append(logo, companyText);
 
         const title = document.createElement("h2");
         const titleLink = document.createElement("a");
@@ -399,21 +385,14 @@ const ssrPageNumbers = Array.from(
 
         metaRow.append(locBadge, typeBadge);
 
-        if (job.published_at) {
-          const dateBadge = document.createElement("span");
-          dateBadge.className = "job-badge job-badge-date";
-          dateBadge.textContent = `⏱ ${formatJakartaDate(job.published_at, { day: "numeric", month: "short", year: "numeric" })}`;
-          metaRow.append(dateBadge);
-        }
-
         const cleanDescription = (job.description || "")
           .replace(/\\n/g, "\n")
           .replace(/\n{3,}/g, "\n\n")
           .trim();
 
         const description = document.createElement("p");
-        description.textContent = cleanDescription.length > 140
-          ? `${cleanDescription.slice(0, 140).trimEnd()}…`
+        description.textContent = cleanDescription.length > 135
+          ? `${cleanDescription.slice(0, 135).trimEnd()}…`
           : cleanDescription;
         description.className = "job-description";
 
@@ -426,16 +405,6 @@ const ssrPageNumbers = Array.from(
         detail.className = "job-source";
         actions.append(detail);
 
-        if (job.source_url) {
-          const source = document.createElement("a");
-          source.href = job.source_url;
-          source.target = "_blank";
-          source.rel = "nofollow noopener noreferrer";
-          source.textContent = "Sumber resmi ↗";
-          source.className = "job-source job-source-muted";
-          actions.append(source);
-        }
-
         if (job.apply_url) {
           const apply = document.createElement("a");
           apply.href = job.apply_url;
@@ -444,6 +413,14 @@ const ssrPageNumbers = Array.from(
           apply.textContent = "Lamar ↗";
           apply.className = "btn btn-primary";
           actions.append(apply);
+        } else if (job.source_url) {
+          const source = document.createElement("a");
+          source.href = job.source_url;
+          source.target = "_blank";
+          source.rel = "nofollow noopener noreferrer";
+          source.textContent = "Sumber ↗";
+          source.className = "job-source job-source-muted";
+          actions.append(source);
         }
 
         card.append(company, title, metaRow, description, actions);

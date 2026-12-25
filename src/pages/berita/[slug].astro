@@ -1,5 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
 import { getCollection } from "astro:content";
 import { supabase } from "../../lib/supabase";
 import {
@@ -259,6 +261,7 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
         />
       )}
     </Fragment>
+    <SiteHeader active="berita" />
     <main class="article-container">
       <nav class="article-breadcrumbs" aria-label="Breadcrumb">
         <a href="/">Beranda</a>
@@ -368,6 +371,8 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
       </a>
     </main>
 
+    <SiteFooter />
+
     <script>
       const copyBtn = document.querySelector<HTMLButtonElement>("#share-copy-btn");
       if (copyBtn) {
@@ -389,6 +394,7 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
     description="Berita yang kamu cari tidak ditemukan."
     robots="noindex,follow"
   >
+    <SiteHeader active="berita" />
     <main class="not-found">
       <div class="not-found-icon">📰</div>
       <h1>Berita Tidak Ditemukan</h1>
@@ -397,6 +403,7 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
       </p>
       <a href="/berita/">Kembali ke daftar berita</a>
     </main>
+    <SiteFooter />
   </BaseLayout>
 )}
 

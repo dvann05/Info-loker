@@ -1,0 +1,67 @@
+---
+interface Props {
+  active?: "home" | "lowongan" | "berita" | "tentang" | "panduan" | "none";
+}
+
+const { active } = Astro.props;
+const path = Astro.url.pathname;
+
+const current =
+  active ??
+  (path === "/" || path === "/index.html"
+    ? "home"
+    : path.startsWith("/lowongan")
+      ? "lowongan"
+      : path.startsWith("/berita")
+        ? "berita"
+        : path.startsWith("/tentang")
+          ? "tentang"
+          : "none");
+---
+
+<header class="site-header">
+  <div class="container navbar">
+    <a class="brand" href="/" aria-label="Info Loker Kita beranda">
+      <img
+        src="/favicon.svg"
+        alt="Logo Info Loker Kita"
+        width="34"
+        height="34"
+        class="brand-logo-icon"
+      />
+      <span>Info Loker <span>Kita</span></span>
+    </a>
+
+    <nav class="nav-links" aria-label="Navigasi utama">
+      <a
+        href="/"
+        class={current === "home" ? "is-active" : undefined}
+        aria-current={current === "home" ? "page" : undefined}
+      >
+        Beranda
+      </a>
+      <a
+        href="/lowongan/"
+        class={current === "lowongan" ? "is-active" : undefined}
+        aria-current={current === "lowongan" ? "page" : undefined}
+      >
+        Lowongan
+      </a>
+      <a
+        href="/berita/"
+        class={current === "berita" ? "is-active" : undefined}
+        aria-current={current === "berita" ? "page" : undefined}
+      >
+        Berita
+      </a>
+      <a
+        href="/tentang/"
+        class={current === "tentang" ? "is-active" : undefined}
+        aria-current={current === "tentang" ? "page" : undefined}
+      >
+        Tentang
+      </a>
+      <a class="nav-cta" href="/lowongan/">Cari Kerja ↗</a>
+    </nav>
+  </div>
+</header>

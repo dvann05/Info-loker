@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-
+import SiteHeader from "../../components/SiteHeader.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
 ---
 <BaseLayout
   title="Detail Lowongan Kerja | Info Loker Kita"
@@ -8,19 +9,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
   robots="noindex,follow"
 >
 
-  <header class="site-header">
-    <div class="container navbar">
-      <a class="brand" href="/" aria-label="Info Loker Kita beranda">
-        <img src="/favicon.svg" alt="Logo Info Loker Kita" width="38" height="38" class="brand-logo-icon" />
-        <span>Info Loker <span>Kita</span></span>
-      </a>
-      <nav class="nav-links">
-        <a href="/">Beranda</a>
-        <a href="/lowongan/">Daftar Lowongan</a>
-        <a href="/berita/">Berita</a>
-      </nav>
-    </div>
-  </header>
+  <SiteHeader active="lowongan" />
 
   <main class="section">
     <div class="container">
@@ -43,6 +32,8 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
       </p>
     </div>
   </main>
+
+  <SiteFooter />
 
   <script>
     import { supabase } from "../../lib/supabase";
