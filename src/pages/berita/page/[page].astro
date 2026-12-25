@@ -1,25 +1,63 @@
 ---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
-import { formatJakartaDate, getNewsDetailPath } from "../../../lib/seo";
-import { getLocalNews } from "../../../lib/local-news";
+import { supabase } from "../../../lib/supabase";
+import {
+  fetchAllSupabaseRows,
+  formatJakartaDate,
+  getNewsDetailPath,
+} from "../../../lib/seo";
 
 export const prerender = true;
 
+interface NewsItem {
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  category: string;
+  image_url: string | null;
+  image_alt: string | null;
+  source_name: string | null;
+  published_at: string | null;
+}
+
 export async function getStaticPaths() {
   const PAGE_SIZE = 12;
-  const rows = getLocalNews();
-  const totalPages = Math.ceil(rows.length / PAGE_SIZE);
+
+  const rows = await fetchAllSupabaseRows<NewsItem>((from, to) =>
+    supabase
+      .from("news")
+      .select(
+        "slug,title,excerpt,category,image_url,image_alt,source_name,published_at"
+      )
+      .eq("status", "published")
+      .not("slug", "is", null)
+      .order("published_at", { ascending: false })
+      .order("slug", { ascending: true })
+      .range(from, to)
+  );
+
+  const seen = new Set<string>();
+  const uniqueNews = rows.filter((item) => {
+    const slug = (item.slug || "").trim();
+    if (!slug || seen.has(slug)) return false;
+    seen.add(slug);
+    return true;
+  });
+
+  const totalNews = uniqueNews.length;
+  const totalPages = Math.max(1, Math.ceil(totalNews / PAGE_SIZE));
   const paths = [];
 
   for (let pageNum = 2; pageNum <= totalPages; pageNum++) {
     const start = (pageNum - 1) * PAGE_SIZE;
+    const articles = uniqueNews.slice(start, start + PAGE_SIZE);
     paths.push({
       params: { page: String(pageNum) },
       props: {
-        articles: rows.slice(start, start + PAGE_SIZE),
+        articles,
         currentPage: pageNum,
         totalPages,
-        totalNews: rows.length,
+        totalNews,
       },
     });
   }
@@ -28,7 +66,7 @@ export async function getStaticPaths() {
 }
 
 const { articles, currentPage, totalPages, totalNews } = Astro.props as {
-  articles: ReturnType<typeof getLocalNews>;
+  articles: NewsItem[];
   currentPage: number;
   totalPages: number;
   totalNews: number;
