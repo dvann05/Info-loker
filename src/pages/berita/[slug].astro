@@ -21,11 +21,25 @@ import sanitizeHtml from "sanitize-html";
 
 export const prerender = true;
 
+interface NewsArticle {
+  slug: string;
+  title: string;
+  content: string;
+  excerpt: string | null;
+  image_url: string | null;
+  image_alt: string | null;
+  category: string;
+  source_name: string | null;
+  source_url: string | null;
+  published_at: string | null;
+  updated_at: string | null;
+}
+
 export async function getStaticPaths() {
-  const data = await fetchAllSupabaseRows<{ slug: string | null }>((from, to) =>
+  const rows = await fetchAllSupabaseRows<NewsArticle>((from, to) =>
     supabase
       .from("news")
-      .select("slug")
+      .select("slug,title,content,excerpt,image_url,image_alt,category,source_name,source_url,published_at,updated_at")
       .eq("status", "published")
       .not("slug", "is", null)
       .order("published_at", { ascending: false })
@@ -34,66 +48,30 @@ export async function getStaticPaths() {
   );
 
   const seen = new Set<string>();
-  return data
-    .filter((item) => {
-      const s = (item.slug || "").trim();
-      if (!s || seen.has(s)) return false;
-      seen.add(s);
-      return true;
-    })
-    .map((item) => ({
-      params: { slug: item.slug! }
-    }));
+  const articles = rows.filter((item) => {
+    const value = (item.slug || "").trim();
+    if (!value || seen.has(value)) return false;
+    seen.add(value);
+    return true;
+  });
+
+  return articles.map((article) => ({
+    params: { slug: article.slug },
+    props: {
+      article,
+      relatedArticles: articles
+        .filter((item) => item.slug !== article.slug && item.category === article.category)
+        .concat(articles.filter((item) => item.slug !== article.slug && item.category !== article.category))
+        .slice(0, 3),
+    },
+  }));
 }
 
 const { slug } = Astro.params;
-
-const { data: article, error } = await supabase
-  .from("news")
-  .select(`
-    title,
-    content,
-    excerpt,
-    image_url,
-    image_alt,
-    category,
-    source_name,
-    source_url,
-    published_at,
-    updated_at
-  `)
-  .eq("slug", slug)
-  .eq("status", "published")
-  .maybeSingle();
-
-let relatedArticles: any[] = [];
-if (article?.category) {
-  const { data: byCat } = await supabase
-    .from("news")
-    .select("slug,title,excerpt,category,image_url,image_alt,published_at")
-    .eq("status", "published")
-    .eq("category", article.category)
-    .neq("slug", slug)
-    .order("published_at", { ascending: false })
-    .limit(3);
-
-  relatedArticles = byCat || [];
-}
-
-if (relatedArticles.length < 3) {
-  const excludeSlugs = [slug, ...relatedArticles.map((a: any) => a.slug)];
-  const { data: latestNews } = await supabase
-    .from("news")
-    .select("slug,title,excerpt,category,image_url,image_alt,published_at")
-    .eq("status", "published")
-    .not("slug", "in", `(${excludeSlugs.join(",")})`)
-    .order("published_at", { ascending: false })
-    .limit(3 - relatedArticles.length);
-
-  if (latestNews) {
-    relatedArticles = [...relatedArticles, ...latestNews];
-  }
-}
+const { article, relatedArticles } = Astro.props as {
+  article: NewsArticle;
+  relatedArticles: NewsArticle[];
+};
 
 const validUrl = (value: string | null) => {
   if (!value) return null;
