@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="title desc">
+<title id="title">Prabowo Minta Pasokan BBM, LPG, dan Listrik Aman Selama Natal dan Tahun Baru</title><desc id="desc">Petugas mengisi BBM di SPBU sebagai ilustrasi kesiapan pasokan energi menjelang Natal dan Tahun Baru</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#102a43"/><stop offset="1" stop-color="#176b87"/></linearGradient><pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity=".08"/></pattern></defs>
+<rect width="1200" height="675" fill="url(#bg)"/><rect width="1200" height="675" fill="url(#grid)"/>
+<circle cx="1030" cy="115" r="230" fill="#ffffff" opacity=".06"/><circle cx="1070" cy="600" r="260" fill="#39b7a5" opacity=".14"/>
+<rect x="76" y="72" width="220" height="44" rx="22" fill="#f5b942"/><text x="186" y="101" font-family="Arial,sans-serif" font-size="20" font-weight="700" fill="#102a43" text-anchor="middle">INF OLOKER KITA</text>
+<text x="78" y="190" font-family="Arial,sans-serif" font-size="26" font-weight="700" letter-spacing="3" fill="#9fe3dc">ENERGI</text>
+<text x="78" y="290" font-family="Arial,sans-serif" font-size="53" font-weight="700" fill="#ffffff">Prabowo Minta Pasokan BBM,</text><text x="78" y="362" font-family="Arial,sans-serif" font-size="53" font-weight="700" fill="#ffffff">LPG, dan Listrik Aman Selama</text><text x="78" y="434" font-family="Arial,sans-serif" font-size="53" font-weight="700" fill="#ffffff">Natal dan Tahun Baru</text>
+<rect x="78" y="580" width="1044" height="2" fill="#ffffff" opacity=".35"/><text x="78" y="625" font-family="Arial,sans-serif" font-size="24" fill="#d6e8ee">Berita Indonesia • 2026-12-25</text>
+</svg>
