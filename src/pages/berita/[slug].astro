@@ -34,6 +34,7 @@ interface NewsArticle {
   source_url: string | null;
   published_at: string | null;
   updated_at: string | null;
+  keywords?: string | null;
 }
 
 export async function getStaticPaths() {
@@ -62,7 +63,7 @@ export async function getStaticPaths() {
     excerpt: entry.data.excerpt ?? null, image_url: entry.data.image_url ?? null,
     image_alt: entry.data.image_alt ?? entry.data.title, category: entry.data.category ?? "Berita",
     source_name: entry.data.source_name ?? null, source_url: entry.data.source_url ?? null,
-    published_at: entry.data.published_at ?? null, updated_at: entry.data.updated_at ?? entry.data.published_at ?? null,
+    published_at: entry.data.published_at ?? null, updated_at: entry.data.updated_at ?? entry.data.published_at ?? null, keywords: entry.data.keywords ?? null,
   } as NewsArticle)).filter((article) => article.slug && !existingSlugs.has(article.slug));
   const allArticles = [...articles, ...markdownArticles];
 
@@ -209,6 +210,7 @@ const articleSchema = article ? {
   },
   headline: cleanMetaText(article.title, 110),
   description: metaDescription,
+  keywords: article.keywords || undefined,
   image: [schemaImageUrl],
   datePublished: publishedIso,
   dateModified: modifiedIso,
