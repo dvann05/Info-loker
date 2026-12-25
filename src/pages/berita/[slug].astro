@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getCollection } from "astro:content";
 import { supabase } from "../../lib/supabase";
 import {
   DEFAULT_OG_IMAGE,
@@ -55,7 +56,17 @@ export async function getStaticPaths() {
     return true;
   });
 
-  return articles.map((article) => ({
+  const existingSlugs = new Set(articles.map((article) => article.slug));
+  const markdownArticles = (await getCollection("news")).map((entry) => ({
+    slug: entry.data.slug || entry.id.replace(".md", ""), title: entry.data.title, content: entry.body,
+    excerpt: entry.data.excerpt ?? null, image_url: entry.data.image_url ?? null,
+    image_alt: entry.data.image_alt ?? entry.data.title, category: entry.data.category ?? "Berita",
+    source_name: entry.data.source_name ?? null, source_url: entry.data.source_url ?? null,
+    published_at: entry.data.published_at ?? null, updated_at: entry.data.updated_at ?? entry.data.published_at ?? null,
+  } as NewsArticle)).filter((article) => article.slug && !existingSlugs.has(article.slug));
+  const allArticles = [...articles, ...markdownArticles];
+
+  return allArticles.map((article) => ({
     params: { slug: article.slug },
     props: {
       article,
