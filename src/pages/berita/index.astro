@@ -1,18 +1,42 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
+import { supabase } from "../../lib/supabase";
 import { formatJakartaDate, getNewsDetailPath } from "../../lib/seo";
-import { getLocalNews } from "../../lib/local-news";
 
-const allNews = getLocalNews();
-const initialNews = allNews.slice(0, 12);
-const initialTotalNews = allNews.length;
-const hasMoreInitial = false;
+let initialNews: Array<{
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  category: string;
+  image_url: string | null;
+  image_alt: string | null;
+  source_name: string | null;
+  published_at: string | null;
+}> = [];
+let initialTotalNews = 0;
+
+try {
+  const { data, count } = await supabase
+    .from("news")
+    .select(
+      "slug,title,excerpt,category,image_url,image_alt,source_name,published_at",
+      { count: "exact" }
+    )
+    .eq("status", "published")
+    .not("slug", "is", null)
+    .order("published_at", { ascending: false })
+    .order("slug", { ascending: true })
+    .range(0, 11);
+  initialNews = (data ?? []).filter((n) => Boolean(n.slug));
+  initialTotalNews = count ?? initialNews.length;
+} catch {
+  initialNews = [];
+}
+
+const hasMoreInitial = initialNews.length > 0 && initialNews.length < initialTotalNews;
 const totalNewsPages = Math.max(1, Math.ceil(initialTotalNews / 12));
-const ssrNewsPages = Array.from(
-  { length: Math.min(totalNewsPages, 5) },
-  (_, idx) => idx + 1
-);
+const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx) => idx + 1);
 ---
 
 <BaseLayout
@@ -143,36 +167,203 @@ const ssrNewsPages = Array.from(
 </BaseLayout>
 
 <script>
+  import { supabase } from "../../lib/supabase";
+
   const list = document.querySelector<HTMLElement>("#news-list");
   const status = document.querySelector<HTMLElement>("#news-status");
   const searchInput = document.querySelector<HTMLInputElement>("#news-search-input");
+  const loadMoreButton = document.querySelector<HTMLButtonElement>("#load-more-news");
 
-  const cards = Array.from(
-    list?.querySelectorAll<HTMLElement>(".news-card") ?? []
-  );
+  const PAGE_SIZE = 12;
+  const hasSsr = list?.dataset.ssr === "1";
+  let currentPage = hasSsr ? 1 : 0;
+  let totalNews = Number(list?.dataset.total || "0");
+  let isLoading = false;
+  let searchTerm = "";
+  let searchTimer: ReturnType<typeof setTimeout> | undefined;
+  let requestVersion = 0;
 
-  function filterNews() {
-    const term = searchInput?.value.trim().toLocaleLowerCase("id-ID") ?? "";
-    let visible = 0;
+  function createEl(tag: string, className: string, text?: string) {
+    const el = document.createElement(tag);
+    el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  }
 
-    for (const card of cards) {
-      const matches = card.textContent
-        ?.toLocaleLowerCase("id-ID")
-        .includes(term) ?? false;
+  function validUrl(value: string | null) {
+    if (!value) return null;
+    if (value.startsWith("/")) return value;
+    try {
+      const url = new URL(value);
+      if (url.protocol === "https:" || url.protocol === "http:") return url.href;
+    } catch {
+      return null;
+    }
+    return null;
+  }
 
-      card.hidden = !matches;
-      if (matches) visible++;
+  function formatDate(value: string | null) {
+    if (!value) return "Tanggal tidak tersedia";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Tanggal tidak tersedia";
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(date);
+  }
+
+  function buildNewsCard(article: {
+    slug: string;
+    title: string;
+    excerpt: string | null;
+    category: string;
+    image_url: string | null;
+    image_alt: string | null;
+    source_name: string | null;
+    published_at: string | null;
+  }) {
+    const card = createEl("article", "news-card");
+    const imageUrl = validUrl(article.image_url);
+
+    if (imageUrl) {
+      const imageWrapper = createEl("div", "news-image-wrapper");
+      const image = document.createElement("img");
+      image.src = imageUrl;
+      image.alt = article.image_alt || article.title;
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.addEventListener("error", () => {
+        imageWrapper.replaceChildren(createEl("span", "news-image-fallback", "📰"));
+      }, { once: true });
+      imageWrapper.appendChild(image);
+      card.appendChild(imageWrapper);
+    } else {
+      card.appendChild(createEl("div", "news-image-placeholder", "📰"));
     }
 
-    if (status) {
-      status.textContent = term
-        ? `Menampilkan ${visible} dari ${cards.length} berita yang cocok`
-        : `Menampilkan ${cards.length} berita`;
+    const body = createEl("div", "news-card-body");
+    body.appendChild(createEl("span", "news-category", article.category));
+
+    const title = createEl("h2", "news-card-title");
+    const titleLink = document.createElement("a");
+    titleLink.href = `/berita/${encodeURIComponent(article.slug)}/`;
+    titleLink.textContent = article.title;
+    title.appendChild(titleLink);
+    body.appendChild(title);
+
+    const time = createEl("time", "news-date", formatDate(article.published_at));
+    if (article.published_at) time.setAttribute("datetime", article.published_at);
+    body.appendChild(time);
+
+    if (article.excerpt) body.appendChild(createEl("p", "news-excerpt", article.excerpt));
+    if (article.source_name) body.appendChild(createEl("p", "news-source", `Sumber: ${article.source_name}`));
+
+    card.appendChild(body);
+    return card;
+  }
+
+  async function loadNews() {
+    if (!list || !status || isLoading) return;
+
+    isLoading = true;
+    const thisRequest = requestVersion;
+
+    if (currentPage === 0) {
+      status.textContent = "Memuat berita...";
+    }
+
+    if (loadMoreButton) {
+      loadMoreButton.disabled = true;
+      loadMoreButton.textContent = "Memuat...";
+    }
+
+    try {
+      const from = currentPage * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+
+      let query = supabase
+        .from("news")
+        .select(
+          "slug,title,excerpt,category,image_url,image_alt,source_name,published_at",
+          { count: "exact" }
+        )
+        .eq("status", "published")
+        .not("slug", "is", null)
+        .order("published_at", { ascending: false })
+        .range(from, to);
+
+      if (searchTerm) {
+        query = query.ilike("title", `%${searchTerm}%`);
+      }
+
+      const { data, error, count } = await query;
+
+      if (thisRequest !== requestVersion) return;
+      if (error) throw error;
+
+      totalNews = count ?? 0;
+
+      if (!data || data.length === 0) {
+        if (currentPage === 0) {
+          list.replaceChildren();
+          status.textContent = "Belum ada berita yang sesuai.";
+        }
+        if (loadMoreButton) loadMoreButton.hidden = true;
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const article of data) {
+        frag.appendChild(buildNewsCard(article));
+      }
+
+      if (currentPage === 0) {
+        list.replaceChildren(frag);
+      } else {
+        list.appendChild(frag);
+      }
+
+      const displayedNews = Math.min((currentPage + 1) * PAGE_SIZE, totalNews);
+      status.textContent = `Menampilkan ${displayedNews} dari ${totalNews} berita`;
+      currentPage++;
+
+      if (loadMoreButton) {
+        loadMoreButton.hidden = displayedNews >= totalNews;
+        loadMoreButton.disabled = false;
+        loadMoreButton.textContent = "Muat Berita Lainnya";
+      }
+    } catch (error) {
+      if (thisRequest !== requestVersion) return;
+      console.error("Gagal memuat berita:", error);
+      status.textContent = "Berita belum dapat dimuat. Silakan coba lagi.";
+      if (loadMoreButton) {
+        loadMoreButton.hidden = false;
+        loadMoreButton.disabled = false;
+        loadMoreButton.textContent = "Coba Lagi";
+      }
+    } finally {
+      isLoading = false;
     }
   }
 
-  searchInput?.addEventListener("input", filterNews);
-  filterNews();
+  searchInput?.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      searchTerm = searchInput.value.trim();
+      currentPage = 0;
+      totalNews = 0;
+      requestVersion++;
+      if (loadMoreButton) loadMoreButton.hidden = true;
+      void loadNews();
+    }, 350);
+  });
+
+  loadMoreButton?.addEventListener("click", () => void loadNews());
+
+  if (!hasSsr) {
+    void loadNews();
+  }
 </script>
 
 <style is:global>
