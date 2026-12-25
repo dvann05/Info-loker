@@ -8,6 +8,7 @@ import {
   fetchAllSupabaseRows,
   formatJakartaDate,
   getNewsDetailPath,
+  resolveNewsThumbnail,
 } from "../../../lib/seo";
 
 export const prerender = true;
@@ -122,34 +123,40 @@ const pageDescription = `Arsip berita dunia kerja, industri, ekonomi, dan tips k
         </p>
       </header>
 
-      <div class="news-grid">
-        {articles.map((article) => (
-          <article class="news-card">
-            {article.image_url ? (
-              <div class="news-image-wrapper">
-                <img
-                  src={article.image_url}
-                  alt={article.image_alt || article.title}
-                  loading="lazy"
-                  decoding="async"
-                />
+      <div class="news-grid" id="news-archive-list">
+        {articles.map((article) => {
+          const thumbUrl = resolveNewsThumbnail(article.slug, article.image_url);
+          return (
+            <article class="news-card">
+              <a href={getNewsDetailPath(article.slug)} class="news-image-link" aria-label={article.title}>
+                {thumbUrl ? (
+                  <div class="news-image-wrapper">
+                    <img
+                      src={thumbUrl}
+                      alt={article.image_alt || article.title}
+                      loading="lazy"
+                      decoding="async"
+                      data-fallback={`/images/berita/${article.slug}.svg`}
+                    />
+                  </div>
+                ) : (
+                  <div class="news-image-placeholder" aria-hidden="true">📰</div>
+                )}
+              </a>
+              <div class="news-card-body">
+                <span class="news-category">{article.category}</span>
+                <h2 class="news-card-title">
+                  <a href={getNewsDetailPath(article.slug)}>{article.title}</a>
+                </h2>
+                <time class="news-date" datetime={article.published_at ?? undefined}>
+                  {formatJakartaDate(article.published_at)}
+                </time>
+                {article.excerpt && <p class="news-excerpt">{article.excerpt}</p>}
+                {article.source_name && <p class="news-source">Sumber: {article.source_name}</p>}
               </div>
-            ) : (
-              <div class="news-image-placeholder">📰</div>
-            )}
-            <div class="news-card-body">
-              <span class="news-category">{article.category}</span>
-              <h2 class="news-card-title">
-                <a href={getNewsDetailPath(article.slug)}>{article.title}</a>
-              </h2>
-              <time class="news-date" datetime={article.published_at ?? undefined}>
-                {formatJakartaDate(article.published_at)}
-              </time>
-              {article.excerpt && <p class="news-excerpt">{article.excerpt}</p>}
-              {article.source_name && <p class="news-source">Sumber: {article.source_name}</p>}
-            </div>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
 
       <nav class="pagination" aria-label="Navigasi halaman berita">
@@ -177,6 +184,30 @@ const pageDescription = `Arsip berita dunia kerja, industri, ekonomi, dan tips k
   </main>
 
   <SiteFooter />
+
+  <script>
+    document.querySelector("#news-archive-list")?.addEventListener(
+      "error",
+      (e) => {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement)) return;
+        const fallback = img.dataset.fallback;
+        if (fallback && img.dataset.triedFallback !== "1") {
+          img.dataset.triedFallback = "1";
+          img.src = fallback;
+          return;
+        }
+        const wrapper = img.parentElement;
+        if (wrapper) {
+          const placeholder = document.createElement("span");
+          placeholder.className = "news-image-placeholder";
+          placeholder.textContent = "📰";
+          wrapper.replaceChildren(placeholder);
+        }
+      },
+      true
+    );
+  </script>
 </BaseLayout>
 
 <style>

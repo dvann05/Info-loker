@@ -165,6 +165,44 @@ export function getNewsDetailPath(slug: string): string {
   return `/berita/${encodeURIComponent(slug)}/`;
 }
 
+/**
+ * Daftar slug berita yang URL thumbnail eksternalnya mati/timeout atau kosong
+ * di Supabase namun sudah memiliki file SVG thumbnail lokal di /images/berita/.
+ */
+const LOCAL_THUMBNAIL_OVERRIDES: Record<string, string> = {
+  "target-pph-21-2027-naik-1054-pajak-gaji-pekerja": "/images/berita/target-pph-21-2027-naik-1054-pajak-gaji-pekerja.svg",
+  "pajak-komisi-affiliate-tiktok-2027-klarifikasi-djp-pph-22": "/images/berita/pajak-komisi-affiliate-tiktok-2027-klarifikasi-djp-pph-22.svg",
+  "ptkp-2027-batas-penghasilan-tidak-kena-pajak-rp45-juta": "/images/berita/ptkp-2027-batas-penghasilan-tidak-kena-pajak-rp45-juta.svg",
+  "target-pajak-korporasi-2027-turun-rp25-triliun-pph-badan": "/images/berita/target-pajak-korporasi-2027-turun-rp25-triliun-pph-badan.svg",
+  "pajak-digital-ppn-pmse-2026-penerimaan-netflix-1179-triliun": "/images/berita/pajak-digital-ppn-pmse-2026-penerimaan-netflix-1179-triliun.svg",
+  "jadwal-layanan-aplikasi-djp-libur-natal-tahun-baru-2026": "/images/berita/jadwal-layanan-aplikasi-djp-libur-natal-tahun-baru-2026.svg",
+  "klarifikasi-email-tagihan-pajak-mahfud-md-bukan-surat-resmi-djp": "/images/berita/klarifikasi-email-tagihan-pajak-mahfud-md-bukan-surat-resmi-djp.svg",
+  "job-fair-sidoarjo-2026-4246-lowongan-kerja-pendaftaran-5-november": "/images/berita/job-fair-sidoarjo-2026-4246-lowongan-kerja-pendaftaran-5-november.svg",
+  "hi-tech-ink-indonesia-buka-operator-produksi-cikarang-november-2026": "/images/berita/hi-tech-ink-indonesia-buka-operator-produksi-cikarang-november-2026.svg",
+};
+
+export function resolveNewsThumbnail(
+  slug: string | null | undefined,
+  imageUrl: string | null | undefined
+): string | null {
+  const cleanSlug = (slug || "").trim();
+  if (cleanSlug && LOCAL_THUMBNAIL_OVERRIDES[cleanSlug]) {
+    return LOCAL_THUMBNAIL_OVERRIDES[cleanSlug];
+  }
+  const trimmed = (imageUrl || "").trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("/")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.href;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function mapEmploymentType(raw: string | null | undefined): string {
   const text = (raw || "").trim().toLowerCase();
   if (!text || text === "tidak dicantumkan") return "FULL_TIME";

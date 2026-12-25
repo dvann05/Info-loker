@@ -4,7 +4,7 @@ import SiteHeader from "../../components/SiteHeader.astro";
 import { getCollection } from "astro:content";
 import SiteFooter from "../../components/SiteFooter.astro";
 import { supabase } from "../../lib/supabase";
-import { formatJakartaDate, getNewsDetailPath } from "../../lib/seo";
+import { formatJakartaDate, getNewsDetailPath, resolveNewsThumbnail } from "../../lib/seo";
 
 let initialNews: Array<{
   slug: string;
@@ -119,35 +119,39 @@ const categories = Array.from(
           data-db-initial={String(dbInitialCount)}
           data-markdown-total={String(markdownItems.length)}
         >
-          {initialNews.map((article) => (
-            <article class="news-card" data-category={article.category}>
-              <a href={getNewsDetailPath(article.slug)} class="news-image-link" aria-label={article.title}>
-                {article.image_url ? (
-                  <div class="news-image-wrapper">
-                    <img
-                      src={article.image_url}
-                      alt={article.image_alt || article.title}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </div>
-                ) : (
-                  <div class="news-image-placeholder" aria-hidden="true">📰</div>
-                )}
-              </a>
-              <div class="news-card-body">
-                <span class="news-category">{article.category}</span>
-                <h2 class="news-card-title">
-                  <a href={getNewsDetailPath(article.slug)}>{article.title}</a>
-                </h2>
-                <time class="news-date" datetime={article.published_at ?? undefined}>
-                  {formatJakartaDate(article.published_at)}
-                </time>
-                {article.excerpt && <p class="news-excerpt">{article.excerpt}</p>}
-                {article.source_name && <p class="news-source">Sumber: {article.source_name}</p>}
-              </div>
-            </article>
-          ))}
+          {initialNews.map((article) => {
+            const thumbUrl = resolveNewsThumbnail(article.slug, article.image_url);
+            return (
+              <article class="news-card" data-category={article.category}>
+                <a href={getNewsDetailPath(article.slug)} class="news-image-link" aria-label={article.title}>
+                  {thumbUrl ? (
+                    <div class="news-image-wrapper">
+                      <img
+                        src={thumbUrl}
+                        alt={article.image_alt || article.title}
+                        loading="lazy"
+                        decoding="async"
+                        data-fallback={`/images/berita/${article.slug}.svg`}
+                      />
+                    </div>
+                  ) : (
+                    <div class="news-image-placeholder" aria-hidden="true">📰</div>
+                  )}
+                </a>
+                <div class="news-card-body">
+                  <span class="news-category">{article.category}</span>
+                  <h2 class="news-card-title">
+                    <a href={getNewsDetailPath(article.slug)}>{article.title}</a>
+                  </h2>
+                  <time class="news-date" datetime={article.published_at ?? undefined}>
+                    {formatJakartaDate(article.published_at)}
+                  </time>
+                  {article.excerpt && <p class="news-excerpt">{article.excerpt}</p>}
+                  {article.source_name && <p class="news-source">Sumber: {article.source_name}</p>}
+                </div>
+              </article>
+            );
+          })}
         </div>
 
         {totalNewsPages > 1 && (
@@ -180,6 +184,7 @@ const categories = Array.from(
 
 <script>
   import { supabase } from "../../lib/supabase";
+  import { resolveNewsThumbnail } from "../../lib/seo";
 
   const list = document.querySelector<HTMLElement>("#news-list");
   const status = document.querySelector<HTMLElement>("#news-status");
@@ -272,7 +277,7 @@ const categories = Array.from(
   }) {
     const card = createEl("article", "news-card");
     card.dataset.category = article.category;
-    const imageUrl = validUrl(article.image_url);
+    const imageUrl = resolveNewsThumbnail(article.slug, article.image_url);
 
     const imageLink = document.createElement("a");
     imageLink.className = "news-image-link";
@@ -286,9 +291,7 @@ const categories = Array.from(
       image.alt = article.image_alt || article.title;
       image.loading = "lazy";
       image.decoding = "async";
-      image.addEventListener("error", () => {
-        imageWrapper.replaceChildren(createEl("span", "news-image-placeholder", "📰"));
-      }, { once: true });
+      image.dataset.fallback = `/images/berita/${article.slug}.svg`;
       imageWrapper.appendChild(image);
       imageLink.appendChild(imageWrapper);
     } else {
@@ -395,6 +398,25 @@ const categories = Array.from(
       void loadNews();
     }, 350);
   });
+
+  list?.addEventListener(
+    "error",
+    (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement)) return;
+      const fallback = img.dataset.fallback;
+      if (fallback && img.dataset.triedFallback !== "1") {
+        img.dataset.triedFallback = "1";
+        img.src = fallback;
+        return;
+      }
+      const wrapper = img.parentElement;
+      if (wrapper) {
+        wrapper.replaceChildren(createEl("span", "news-image-placeholder", "📰"));
+      }
+    },
+    true
+  );
 
   if (!hasSsr) {
     void loadNews();
