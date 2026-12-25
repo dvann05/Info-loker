@@ -40,7 +40,7 @@ const markdownItems = markdownNews.map((entry) => ({ slug: entry.data.slug || en
 const dbInitialCount = initialNews.length;
 initialNews = [...initialNews, ...markdownItems].filter((item, index, all) => all.findIndex((candidate) => candidate.slug === item.slug) === index).sort((a, b) => (Date.parse(b.published_at || "") || 0) - (Date.parse(a.published_at || "") || 0)).slice(0, 12);
 initialTotalNews += markdownItems.length;
-const hasMoreInitial = initialNews.length > 0 && initialNews.length < initialTotalNews;
+const hasMoreInitial = false;
 const totalNewsPages = Math.max(1, Math.ceil(initialTotalNews / 12));
 const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx) => idx + 1);
 ---
