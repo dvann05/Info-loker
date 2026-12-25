@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getCollection } from "astro:content";
 import SiteFooter from "../../components/SiteFooter.astro";
 import { supabase } from "../../lib/supabase";
 import { formatJakartaDate, getNewsDetailPath } from "../../lib/seo";
@@ -34,6 +35,11 @@ try {
   initialNews = [];
 }
 
+const markdownNews = await getCollection("news");
+const markdownItems = markdownNews.map((entry) => ({ slug: entry.data.slug || entry.id.replace(".md", ""), title: entry.data.title, excerpt: entry.data.excerpt ?? null, category: entry.data.category ?? "Berita", image_url: entry.data.image_url ?? null, image_alt: entry.data.image_alt ?? entry.data.title, source_name: entry.data.source_name ?? null, published_at: entry.data.published_at ?? null }));
+const dbInitialCount = initialNews.length;
+initialNews = [...initialNews, ...markdownItems].filter((item, index, all) => all.findIndex((candidate) => candidate.slug === item.slug) === index).sort((a, b) => (Date.parse(b.published_at || "") || 0) - (Date.parse(a.published_at || "") || 0)).slice(0, 12);
+initialTotalNews += markdownItems.length;
 const hasMoreInitial = initialNews.length > 0 && initialNews.length < initialTotalNews;
 const totalNewsPages = Math.max(1, Math.ceil(initialTotalNews / 12));
 const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx) => idx + 1);
@@ -104,6 +110,8 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
           class="news-grid"
           data-ssr={initialNews.length > 0 ? "1" : "0"}
           data-total={String(initialTotalNews)}
+          data-db-initial={String(dbInitialCount)}
+          data-markdown-total={String(markdownItems.length)}
         >
           {initialNews.map((article) => (
             <article class="news-card">
@@ -176,7 +184,7 @@ const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx
 
   const PAGE_SIZE = 12;
   const hasSsr = list?.dataset.ssr === "1";
-  let currentPage = hasSsr ? 1 : 0;
+  let currentPage = hasSsr ? Math.ceil(Number(list?.dataset.dbInitial || "0") / PAGE_SIZE) : 0;
   let totalNews = Number(list?.dataset.total || "0");
   let isLoading = false;
   let searchTerm = "";
