@@ -37,9 +37,13 @@ try {
 
 const markdownNews = await getCollection("news");
 const markdownItems = markdownNews.map((entry) => ({ slug: entry.data.slug || entry.id.replace(".md", ""), title: entry.data.title, excerpt: entry.data.excerpt ?? null, category: entry.data.category ?? "Berita", image_url: entry.data.image_url ?? null, image_alt: entry.data.image_alt ?? entry.data.title, source_name: entry.data.source_name ?? null, published_at: entry.data.published_at ?? null }));
-const dbInitialCount = initialNews.length;
-initialNews = [...initialNews, ...markdownItems].filter((item, index, all) => all.findIndex((candidate) => candidate.slug === item.slug) === index).sort((a, b) => (Date.parse(b.published_at || "") || 0) - (Date.parse(a.published_at || "") || 0)).slice(0, 12);
-initialTotalNews += markdownItems.length;
+const dbSlugs = new Set(initialNews.map((item) => item.slug));
+const markdownSlugs = new Set(markdownItems.map((item) => item.slug));
+const { data: overlapRows } = await supabase.from("news").select("slug").in("slug", markdownItems.map((item) => item.slug));
+const overlapSlugs = new Set((overlapRows ?? []).map((item) => item.slug));
+initialNews = [...markdownItems, ...initialNews.filter((item) => !markdownSlugs.has(item.slug))].sort((a, b) => (Date.parse(b.published_at || "") || 0) - (Date.parse(a.published_at || "") || 0)).slice(0, 12);
+const dbInitialCount = initialNews.filter((item) => dbSlugs.has(item.slug)).length;
+initialTotalNews += markdownItems.filter((item) => !overlapSlugs.has(item.slug)).length;
 const hasMoreInitial = false;
 const totalNewsPages = Math.max(1, Math.ceil(initialTotalNews / 12));
 const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx) => idx + 1);
