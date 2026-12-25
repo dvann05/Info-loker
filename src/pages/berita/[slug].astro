@@ -1,7 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-
-import { getLocalNews } from "../../lib/local-news";
+import MonetagBanner from "../../components/MonetagBanner.astro";
+import { supabase } from "../../lib/supabase";
 import {
   DEFAULT_OG_IMAGE,
   SITE_URL,
@@ -22,26 +22,79 @@ import sanitizeHtml from "sanitize-html";
 
 export const prerender = true;
 
-const allNews = getLocalNews();
-
 export async function getStaticPaths() {
-  return getLocalNews().map((article) => ({
-    params: { slug: article.slug },
-    props: { article },
-  }));
+  const data = await fetchAllSupabaseRows<{ slug: string | null }>((from, to) =>
+    supabase
+      .from("news")
+      .select("slug")
+      .eq("status", "published")
+      .not("slug", "is", null)
+      .order("published_at", { ascending: false })
+      .order("slug", { ascending: true })
+      .range(from, to)
+  );
+
+  const seen = new Set<string>();
+  return data
+    .filter((item) => {
+      const s = (item.slug || "").trim();
+      if (!s || seen.has(s)) return false;
+      seen.add(s);
+      return true;
+    })
+    .map((item) => ({
+      params: { slug: item.slug! }
+    }));
 }
 
-const { article } = Astro.props as {
-  article: ReturnType<typeof getLocalNews>[number];
-};
-const slug = Astro.params.slug;
+const { slug } = Astro.params;
 
-const relatedArticles = article
-  ? allNews
-      .filter((item) => item.slug !== slug && item.category === article.category)
-      .concat(allNews.filter((item) => item.slug !== slug && item.category !== article.category))
-      .slice(0, 3)
-  : [];
+const { data: article, error } = await supabase
+  .from("news")
+  .select(`
+    title,
+    content,
+    excerpt,
+    image_url,
+    image_alt,
+    category,
+    source_name,
+    source_url,
+    published_at,
+    updated_at
+  `)
+  .eq("slug", slug)
+  .eq("status", "published")
+  .maybeSingle();
+
+let relatedArticles: any[] = [];
+if (article?.category) {
+  const { data: byCat } = await supabase
+    .from("news")
+    .select("slug,title,excerpt,category,image_url,image_alt,published_at")
+    .eq("status", "published")
+    .eq("category", article.category)
+    .neq("slug", slug)
+    .order("published_at", { ascending: false })
+    .limit(3);
+
+  relatedArticles = byCat || [];
+}
+
+if (relatedArticles.length < 3) {
+  const excludeSlugs = [slug, ...relatedArticles.map((a: any) => a.slug)];
+  const { data: latestNews } = await supabase
+    .from("news")
+    .select("slug,title,excerpt,category,image_url,image_alt,published_at")
+    .eq("status", "published")
+    .not("slug", "in", `(${excludeSlugs.join(",")})`)
+    .order("published_at", { ascending: false })
+    .limit(3 - relatedArticles.length);
+
+  if (latestNews) {
+    relatedArticles = [...relatedArticles, ...latestNews];
+  }
+}
 
 const validUrl = (value: string | null) => {
   if (!value) return null;
@@ -194,7 +247,7 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
 ]) : null;
 ---
 
-{article ? (
+{article && !error ? (
   <BaseLayout
     title={seoTitle}
     description={metaDescription}
@@ -244,7 +297,7 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
           </figure>
         )}
 
-
+        <MonetagBanner />
 
         <div
           class="article-content"
