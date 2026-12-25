@@ -45,14 +45,14 @@ export async function getStaticPaths() {
     return true;
   });
 
-  const dbSlugs = new Set(uniqueNews.map((item) => item.slug));
   const markdownItems = (await getCollection("news")).map((entry) => ({
     slug: entry.data.slug || entry.id.replace(".md", ""), title: entry.data.title,
     excerpt: entry.data.excerpt ?? null, category: entry.data.category ?? "Berita",
     image_url: entry.data.image_url ?? null, image_alt: entry.data.image_alt ?? entry.data.title,
     source_name: entry.data.source_name ?? null, published_at: entry.data.published_at ?? null,
   }));
-  const combined = [...uniqueNews, ...markdownItems.filter((item) => !dbSlugs.has(item.slug))]
+  const markdownSlugs = new Set(markdownItems.map((item) => item.slug));
+  const combined = [...markdownItems, ...uniqueNews.filter((item) => !markdownSlugs.has(item.slug))]
     .sort((a, b) => (Date.parse(b.published_at || "") || 0) - (Date.parse(a.published_at || "") || 0));
   uniqueNews.splice(0, uniqueNews.length, ...combined);
   const totalNews = uniqueNews.length;
