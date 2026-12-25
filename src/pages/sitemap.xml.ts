@@ -1,4 +1,5 @@
 import { supabase } from "../lib/supabase";
+import { getCollection } from "astro:content";
 import {
   SITE_URL,
   fetchAllSupabaseRows,
@@ -90,6 +91,13 @@ export async function GET() {
 
   const validJobs = dedupeBySlug(jobs);
   const validNews = dedupeBySlug(news);
+  const databaseSlugs = new Set(validNews.map((item) => item.slug));
+  const markdownNews = (await getCollection("news")).map((entry) => ({
+    slug: entry.data.slug || entry.id.replace(".md", ""),
+    published_at: entry.data.published_at ?? null,
+    updated_at: entry.data.updated_at ?? entry.data.published_at ?? null,
+  })).filter((item) => item.slug && !databaseSlugs.has(item.slug));
+  validNews.push(...markdownNews);
 
   const latestJobMod = latestIso(
     validJobs.map((j) => j.updated_at || j.published_at),
