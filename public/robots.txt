@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Allow: /llms.txt
-Disallow: /api/
+Allow: /api/logo
+Disallow: /api/visit
 
 Sitemap: https://infolokerkita.web.id/sitemap.xml
