@@ -1,6 +1,5 @@
 ---
 import "../styles/global.css";
-import Icon from "../components/Icon.astro";
 import {
   DEFAULT_OG_IMAGE,
   SITE_URL,
@@ -39,9 +38,6 @@ const canonicalUrl = canonical
 const socialImage = toRasterImageUrl(ogImage) || DEFAULT_OG_IMAGE;
 const path = Astro.url.pathname;
 const isHomePage = path === "/" || path === "/index.html";
-const isLowongan = path.startsWith("/lowongan");
-const isBerita = path.startsWith("/berita");
-const isTentang = path.startsWith("/tentang") || path.startsWith("/kontak");
 
 const websiteSchema = {
   "@context": "https://schema.org",
@@ -121,45 +117,6 @@ const websiteSchema = {
 
   <body>
     <slot />
-
-    <nav class="mobile-bottom-nav" aria-label="Navigasi Bawah">
-      <a
-        href="/"
-        class={`mobile-nav-item${isHomePage ? " is-active" : ""}`}
-        aria-label="Beranda"
-        aria-current={isHomePage ? "page" : undefined}
-      >
-        <span class="mobile-nav-icon" aria-hidden="true"><Icon name="home" size={20} /></span>
-        <span class="mobile-nav-label">Beranda</span>
-      </a>
-      <a
-        href="/lowongan/"
-        class={`mobile-nav-item${isLowongan ? " is-active" : ""}`}
-        aria-label="Lowongan"
-        aria-current={isLowongan ? "page" : undefined}
-      >
-        <span class="mobile-nav-icon" aria-hidden="true"><Icon name="briefcase" size={20} /></span>
-        <span class="mobile-nav-label">Lowongan</span>
-      </a>
-      <a
-        href="/berita/"
-        class={`mobile-nav-item${isBerita ? " is-active" : ""}`}
-        aria-label="Berita"
-        aria-current={isBerita ? "page" : undefined}
-      >
-        <span class="mobile-nav-icon" aria-hidden="true"><Icon name="newspaper" size={20} /></span>
-        <span class="mobile-nav-label">Berita</span>
-      </a>
-      <a
-        href="/tentang/"
-        class={`mobile-nav-item${isTentang ? " is-active" : ""}`}
-        aria-label="Tentang"
-        aria-current={isTentang ? "page" : undefined}
-      >
-        <span class="mobile-nav-icon" aria-hidden="true"><Icon name="info" size={20} /></span>
-        <span class="mobile-nav-label">Tentang</span>
-      </a>
-    </nav>
 
     <script>
       import "../scripts/visit";

@@ -1329,13 +1329,6 @@ svg {
 }
 
 /* =========================================
-   MOBILE BOTTOM NAVIGATION
-   ========================================= */
-.mobile-bottom-nav {
-  display: none;
-}
-
-/* =========================================
    RESPONSIVE BREAKPOINTS
    ========================================= */
 @media (max-width: 960px) {
@@ -1364,41 +1357,37 @@ svg {
 }
 
 @media (max-width: 640px) {
-  body {
-    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-  }
-
   .container {
     width: calc(100% - 24px);
   }
 
   .navbar {
     min-height: 58px;
-    gap: 10px;
+    gap: 8px;
   }
 
   .brand {
-    font-size: 17.5px;
-    gap: 8px;
+    font-size: 16.5px;
+    gap: 7px;
   }
 
   .brand-logo-icon {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
   }
 
   .nav-links {
-    gap: 8px;
+    gap: 2px;
+    font-size: 13px;
   }
 
-  .nav-links a:not(.nav-cta):not(.nav-login) {
+  .nav-links a:first-child,
+  .nav-cta {
     display: none;
   }
 
-  .nav-cta {
-    margin-left: 0;
-    padding: 7px 12px;
-    font-size: 12.5px;
+  .nav-links a:not(.nav-cta) {
+    padding: 6px 8px;
   }
 
   .hero {
@@ -1525,48 +1514,6 @@ svg {
   .footer-bottom {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .mobile-bottom-nav {
-    display: flex;
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: calc(60px + env(safe-area-inset-bottom, 0px));
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: #ffffff;
-    border-top: 1px solid var(--border);
-    z-index: 100;
-    justify-content: space-around;
-    align-items: center;
-  }
-
-  .mobile-nav-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    color: var(--muted);
-    flex: 1;
-    padding: 6px 0;
-    transition: color 0.15s ease;
-  }
-
-  .mobile-nav-item.is-active,
-  .mobile-nav-item:active {
-    color: var(--primary);
-  }
-
-  .mobile-nav-icon {
-    font-size: 19px;
-    line-height: 1;
-  }
-
-  .mobile-nav-label {
-    font-size: 10.5px;
-    font-weight: 700;
   }
 }
 
