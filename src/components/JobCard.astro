@@ -1,6 +1,6 @@
 ---
 import Icon from "./Icon.astro";
-import { decodeHtmlEntities, formatJakartaDate, getJobDetailPath } from "../lib/seo";
+import { decodeHtmlEntities, formatJakartaDate, getJobDetailPath, resolveCompanyLogo } from "../lib/seo";
 
 interface Props {
   job: {
@@ -38,20 +38,20 @@ const initials = (decodedCompany || "PT")
   .join("")
   .toUpperCase();
 const detailPath = getJobDetailPath(job.slug);
+const logoSrc = resolveCompanyLogo(job.company_logo);
 ---
 
 <article class="job-card">
   <div class="job-company">
     <div class="company-logo">
-      {job.company_logo ? (
+      {logoSrc ? (
         <img
-          src={job.company_logo}
+          src={logoSrc}
           alt={`Logo ${decodedCompany}`}
           width="42"
           height="42"
           loading="lazy"
           decoding="async"
-          referrerpolicy="no-referrer"
           data-initials={initials}
         />
       ) : (

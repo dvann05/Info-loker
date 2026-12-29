@@ -43,6 +43,7 @@ import SiteFooter from "../../components/SiteFooter.astro";
       formatJakartaDate,
       getJakartaToday,
       getJobDetailPath,
+      resolveCompanyLogo,
     } from "../../lib/client-utils";
 
     const status = document.querySelector<HTMLParagraphElement>("#status");
@@ -126,15 +127,15 @@ import SiteFooter from "../../components/SiteFooter.astro";
         .join("")
         .toUpperCase();
 
-      if (job.company_logo) {
+      const detailLogoSrc = resolveCompanyLogo(job.company_logo);
+      if (detailLogoSrc) {
         const image = document.createElement("img");
         image.alt = `Logo ${decodedCompany}`;
         image.width = 44;
         image.height = 44;
         image.loading = "lazy";
         image.decoding = "async";
-        image.referrerPolicy = "no-referrer";
-        image.src = job.company_logo;
+        image.src = detailLogoSrc;
         image.addEventListener("error", () => {
           logo.replaceChildren();
           logo.textContent = initials;
@@ -329,13 +330,14 @@ import SiteFooter from "../../components/SiteFooter.astro";
           .join("")
           .toUpperCase();
 
-        if (simJob.company_logo) {
+        const simLogoSrc = resolveCompanyLogo(simJob.company_logo);
+        if (simLogoSrc) {
           const image = document.createElement("img");
           image.alt = `Logo ${simJob.company_name}`;
           image.width = 44;
           image.height = 44;
           image.loading = "lazy";
-          image.src = simJob.company_logo;
+          image.src = simLogoSrc;
           image.onerror = () => {
             logo.replaceChildren();
             logo.textContent = initials;

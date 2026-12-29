@@ -191,7 +191,7 @@ const quickCategories = [
 
   <script>
     import { querySupabaseRest } from "../../lib/supabase-rest";
-    import { decodeHtmlEntities, formatJakartaDate, getJakartaToday, getJobDetailPath } from "../../lib/client-utils";
+    import { decodeHtmlEntities, formatJakartaDate, getJakartaToday, getJobDetailPath, resolveCompanyLogo } from "../../lib/client-utils";
     import { setupLocationFilters } from "../../scripts/location-filter";
     import { getSavedJobs, syncBookmarkButtons } from "../../scripts/bookmarks";
 
@@ -383,15 +383,15 @@ const quickCategories = [
           .join("")
           .toUpperCase();
 
-        if (job.company_logo) {
+        const logoSrc = resolveCompanyLogo(job.company_logo);
+        if (logoSrc) {
           const image = document.createElement("img");
           image.alt = `Logo ${decodedCompany}`;
           image.width = 42;
           image.height = 42;
           image.loading = "lazy";
           image.decoding = "async";
-          image.referrerPolicy = "no-referrer";
-          image.src = job.company_logo;
+          image.src = logoSrc;
           image.addEventListener("error", () => {
             logo.textContent = initials;
           }, { once: true });

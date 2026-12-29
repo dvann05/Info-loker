@@ -75,6 +75,32 @@ const LOCAL_WEBP_REWRITES: Record<string, string> = {
   "/images/berita/pt-yamaha-motor.jpg": "/images/berita/pt-yamaha-motor.webp",
 };
 
+export const ALLOWED_LOGO_HOSTS = new Set([
+  "kemnaker-assets.oss-accelerate.aliyuncs.com",
+  "image-service-cdn.seek.com.au",
+  "karirhub.kemnaker.go.id",
+]);
+
+export function resolveCompanyLogo(
+  logoUrl: string | null | undefined
+): string | null {
+  const trimmed = (logoUrl || "").trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("/")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" && ALLOWED_LOGO_HOSTS.has(parsed.hostname)) {
+      return `/api/logo?u=${encodeURIComponent(parsed.href)}`;
+    }
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.href;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function resolveNewsThumbnail(
   slug: string | null | undefined,
   imageUrl: string | null | undefined

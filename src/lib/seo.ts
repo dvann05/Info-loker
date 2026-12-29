@@ -6,6 +6,7 @@ import {
   decodeHtmlEntities,
   getJobDetailPath,
   getNewsDetailPath,
+  resolveCompanyLogo,
   resolveNewsThumbnail,
 } from "./client-utils";
 
@@ -17,6 +18,7 @@ export {
   decodeHtmlEntities,
   getJobDetailPath,
   getNewsDetailPath,
+  resolveCompanyLogo,
   resolveNewsThumbnail,
 };
 

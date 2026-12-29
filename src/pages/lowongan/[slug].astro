@@ -15,6 +15,7 @@ import {
   formatSeoTitle,
   getJakartaToday,
   getJobDetailPath,
+  resolveCompanyLogo,
   serializeJsonLd,
 } from "../../lib/seo";
 
@@ -173,14 +174,13 @@ const initials = (decodedCompany || "PT")
         <div class="job-detail-header">
           <div class="detail-header-main">
             <div class="detail-logo" id="detail-company-logo">
-              {job.company_logo ? (
+              {resolveCompanyLogo(job.company_logo) ? (
                 <img
-                  src={job.company_logo}
+                  src={resolveCompanyLogo(job.company_logo)!}
                   alt={`Logo ${decodedCompany}`}
                   width="56"
                   height="56"
                   loading="eager"
-                  referrerpolicy="no-referrer"
                   data-initials={initials}
                 />
               ) : (
