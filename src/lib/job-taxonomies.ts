@@ -227,8 +227,26 @@ export interface CityBucket {
   slug: string;
   name: string;
   province: string | null;
+  seoDescription?: string;
   jobs: ActiveJobRow[];
 }
+
+const INDUSTRIAL_HUBS: Array<{
+  slug: string;
+  name: string;
+  province: string;
+  seoDescription: string;
+  pattern: RegExp;
+}> = [
+  {
+    slug: "cikarang",
+    name: "Cikarang",
+    province: "Kab. Bekasi, Jawa Barat",
+    seoDescription:
+      "Daftar lowongan kerja PT Cikarang terbaru di kawasan industri Jababeka, MM2100, EJIP, Delta Silicon, dan Lippo Cikarang. Cek posisi Operator Produksi, Teknisi, Warehouse, hingga Engineering dari sumber rekrutmen resmi bebas biaya.",
+    pattern: /\b(cikarang|jababeka|mm2100|ejip|delta silicon|lippo cikarang|cibitung|serang baru)\b/i,
+  },
+];
 
 export function groupJobsByCity(jobs: ActiveJobRow[], minJobs = 3): CityBucket[] {
   const map = new Map<string, CityBucket>();
@@ -253,6 +271,25 @@ export function groupJobsByCity(jobs: ActiveJobRow[], minJobs = 3): CityBucket[]
       map.set(slug, bucket);
     }
     bucket.jobs.push(job);
+  }
+
+  // Tambahkan halaman khusus kawasan industri (seperti Cikarang: Jababeka, MM2100, EJIP, Delta Silicon)
+  for (const hub of INDUSTRIAL_HUBS) {
+    if (map.has(hub.slug)) continue;
+    const matched = jobs.filter((job) =>
+      hub.pattern.test(
+        `${decodeHtmlEntities(job.location || "")} ${decodeHtmlEntities(job.city || "")} ${decodeHtmlEntities(job.title || "")}`
+      )
+    );
+    if (matched.length >= minJobs) {
+      map.set(hub.slug, {
+        slug: hub.slug,
+        name: hub.name,
+        province: hub.province,
+        seoDescription: hub.seoDescription,
+        jobs: matched,
+      });
+    }
   }
 
   return Array.from(map.values())

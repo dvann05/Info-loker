@@ -33,6 +33,7 @@ export async function getStaticPaths() {
     props: {
       cityName: bucket.name,
       province: bucket.province,
+      seoDescription: bucket.seoDescription ?? null,
       jobs: bucket.jobs.slice(0, 36),
       totalJobs: bucket.jobs.length,
       topCities,
@@ -40,9 +41,10 @@ export async function getStaticPaths() {
   }));
 }
 
-const { cityName, province, jobs, totalJobs, topCities } = Astro.props as {
+const { cityName, province, seoDescription, jobs, totalJobs, topCities } = Astro.props as {
   cityName: string;
   province: string | null;
+  seoDescription: string | null;
   jobs: ActiveJobRow[];
   totalJobs: number;
   topCities: Array<{ slug: string; name: string; count: number }>;
@@ -51,8 +53,13 @@ const { cityName, province, jobs, totalJobs, topCities } = Astro.props as {
 const { kota } = Astro.params;
 const canonicalPath = `/lowongan/kota/${kota}/`;
 const locationLabel = province ? `${cityName}, ${province}` : cityName;
-const pageTitle = `Lowongan Kerja ${cityName} Terbaru | Info Loker Kita`;
-const pageDescription = `Daftar ${totalJobs} lowongan kerja terbaru di ${locationLabel}. Cek posisi, persyaratan, dan tautan pendaftaran resmi bebas biaya di Info Loker Kita.`;
+const pageTitle =
+  kota === "cikarang"
+    ? "Lowongan Kerja PT Cikarang Terbaru (Jababeka, MM2100, EJIP) | Info Loker Kita"
+    : `Lowongan Kerja ${cityName} Terbaru | Info Loker Kita`;
+const pageDescription =
+  seoDescription ||
+  `Daftar ${totalJobs} lowongan kerja terbaru di ${locationLabel}. Cek posisi, persyaratan, dan tautan pendaftaran resmi bebas biaya di Info Loker Kita.`;
 
 const breadcrumbSchema = buildBreadcrumbJsonLd([
   { name: "Beranda", url: "/" },
