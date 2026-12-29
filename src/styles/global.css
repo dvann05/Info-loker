@@ -93,10 +93,8 @@ svg {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+  background: rgba(255, 255, 255, 0.98);
+  border-bottom: 1px solid var(--border);
 }
 
 .navbar {
@@ -139,13 +137,13 @@ svg {
   font-weight: 600;
 }
 
-.nav-links a:not(.nav-cta):not(.nav-login) {
+.nav-links a:not(.nav-cta) {
   padding: 8px 12px;
   border-radius: 9px;
   transition: color 0.15s ease, background-color 0.15s ease;
 }
 
-.nav-links a:not(.nav-cta):not(.nav-login):hover {
+.nav-links a:not(.nav-cta):hover {
   color: var(--primary);
   background: var(--primary-subtle);
 }
@@ -1064,6 +1062,8 @@ svg {
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow-xs);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
   transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -1245,6 +1245,8 @@ svg {
   border-top: 1px solid var(--border);
   padding: 40px 0 24px;
   margin-top: 48px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 280px;
 }
 
 .footer-columns {
@@ -1544,9 +1546,7 @@ svg {
     right: 0;
     height: calc(60px + env(safe-area-inset-bottom, 0px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: #ffffff;
     border-top: 1px solid var(--border);
     z-index: 100;
     justify-content: space-around;
@@ -1578,5 +1578,18 @@ svg {
   .mobile-nav-label {
     font-size: 10.5px;
     font-weight: 700;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

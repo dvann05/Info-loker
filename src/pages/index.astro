@@ -178,6 +178,8 @@ const latestNews = allNews.slice(0, 3);
                       <img
                         src={thumbUrl}
                         alt={article.image_alt || article.title}
+                        width="640"
+                        height="360"
                         loading="lazy"
                         decoding="async"
                         data-fallback={`/images/berita/${article.slug}.svg`}

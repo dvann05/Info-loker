@@ -242,6 +242,9 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
             <img
               src={imageUrl}
               alt={article.image_alt || article.title}
+              width="800"
+              height="450"
+              decoding="async"
               fetchpriority="high"
               data-fallback={`/images/berita/${article.slug}.svg`}
             />
@@ -307,6 +310,8 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
                         <img
                           src={relImage}
                           alt={rel.image_alt || rel.title}
+                          width="640"
+                          height="360"
                           loading="lazy"
                           decoding="async"
                           data-fallback={`/images/berita/${rel.slug}.svg`}

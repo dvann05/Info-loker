@@ -77,14 +77,25 @@ const websiteSchema = {
       crossorigin="anonymous"
     ></script>
 
-    <link rel="dns-prefetch" href="https://ucxwxmasnbidzofuoqks.supabase.co" />
-    <link rel="preconnect" href="https://ucxwxmasnbidzofuoqks.supabase.co" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap"
     />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
 
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" type="text/plain" title="LLMs Context" href="/llms.txt" />

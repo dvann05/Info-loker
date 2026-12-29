@@ -20,6 +20,9 @@ const categories = Array.from(
   title="Berita Dunia Kerja Terbaru | Info Loker Kita"
   description="Baca berita dunia kerja, perkembangan industri, info perusahaan, rekrutmen BUMN, serta tips karier dan lamaran kerja terbaru di Info Loker Kita."
 >
+  <Fragment slot="head">
+    <link rel="dns-prefetch" href="https://ucxwxmasnbidzofuoqks.supabase.co" />
+  </Fragment>
   <SiteHeader active="berita" />
 
   <main class="section">
@@ -91,6 +94,8 @@ const categories = Array.from(
                       <img
                         src={thumbUrl}
                         alt={article.image_alt || article.title}
+                        width="640"
+                        height="360"
                         loading="lazy"
                         decoding="async"
                         data-fallback={`/images/berita/${article.slug}.svg`}
