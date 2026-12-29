@@ -78,3 +78,14 @@ if ("requestIdleCallback" in window) {
 } else {
   setTimeout(sendVisit, 1500);
 }
+
+const scrollTopBtn = document.querySelector<HTMLButtonElement>("#scroll-top-btn");
+if (scrollTopBtn) {
+  const toggleBtn = () => {
+    scrollTopBtn.hidden = window.scrollY < 480;
+  };
+  window.addEventListener("scroll", toggleBtn, { passive: true });
+  scrollTopBtn.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+}

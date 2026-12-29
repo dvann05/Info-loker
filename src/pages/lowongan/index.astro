@@ -102,6 +102,29 @@ const quickCategories = [
         <button class="btn btn-primary" type="submit">Cari</button>
       </form>
 
+      <div class="advanced-filters" aria-label="Filter tipe kerja dan pendidikan">
+        <div class="adv-filter-field">
+          <label for="employment-type">Tipe Kerja</label>
+          <select id="employment-type" name="tipe">
+            <option value="">Semua tipe</option>
+            <option value="Full">Penuh Waktu (Full-time)</option>
+            <option value="Part">Paruh Waktu (Part-time)</option>
+            <option value="Kontrak">Kontrak / PKWT</option>
+            <option value="Magang">Magang / Intern</option>
+          </select>
+        </div>
+        <div class="adv-filter-field">
+          <label for="education-level">Pendidikan</label>
+          <select id="education-level" name="pendidikan">
+            <option value="">Semua pendidikan</option>
+            <option value="SMA">SMA / SMK</option>
+            <option value="D3">Diploma (D3)</option>
+            <option value="S1">Sarjana (S1)</option>
+            <option value="S2">Magister (S2)</option>
+          </select>
+        </div>
+      </div>
+
       <div class="quick-filters" aria-label="Filter cepat kategori">
         <span class="quick-filter-label">Populer:</span>
         <a href="/lowongan/" class="filter-pill" data-q="">Semua</a>
@@ -191,6 +214,8 @@ const quickCategories = [
     const provinceInput = document.querySelector<HTMLSelectElement>("#province");
     const cityInput = document.querySelector<HTMLSelectElement>("#city");
     const districtInput = document.querySelector<HTMLSelectElement>("#district");
+    const typeInput = document.querySelector<HTMLSelectElement>("#employment-type");
+    const eduInput = document.querySelector<HTMLSelectElement>("#education-level");
     const jobList = document.querySelector<HTMLDivElement>("#job-list");
     const jobStatus = document.querySelector<HTMLParagraphElement>("#job-status");
     const pagination = document.querySelector<HTMLElement>("#pagination");
@@ -200,13 +225,24 @@ const quickCategories = [
     const initialProvince = (initialParams.get("provinsi") || "").trim();
     const initialCity = (initialParams.get("kota") || "").trim();
     const initialDistrict = (initialParams.get("kecamatan") || "").trim();
+    const initialType = (initialParams.get("tipe") || "").trim();
+    const initialEducation = (initialParams.get("pendidikan") || "").trim();
 
     if (keywordInput) keywordInput.value = initialQuery;
+    if (typeInput) typeInput.value = initialType;
+    if (eduInput) eduInput.value = initialEducation;
 
     // Tandai filter pill aktif
     document.querySelectorAll<HTMLAnchorElement>(".filter-pill").forEach((pill) => {
       const q = (pill.dataset.q || "").trim().toLowerCase();
-      if (q === initialQuery.toLowerCase() && !initialProvince && !initialCity && !initialDistrict) {
+      if (
+        q === initialQuery.toLowerCase() &&
+        !initialProvince &&
+        !initialCity &&
+        !initialDistrict &&
+        !initialType &&
+        !initialEducation
+      ) {
         pill.classList.add("is-active");
       }
     });
@@ -223,8 +259,10 @@ const quickCategories = [
       const province = (provinceInput?.value || "").trim() || initialProvince;
       const city = (cityInput?.value || "").trim() || initialCity;
       const district = (districtInput?.value || "").trim() || initialDistrict;
+      const empType = (typeInput?.value || "").trim();
+      const education = (eduInput?.value || "").trim();
 
-      const hasAnyFilter = Boolean(keyword || province || city || district);
+      const hasAnyFilter = Boolean(keyword || province || city || district || empType || education);
       if (!hasAnyFilter) {
         return page > 1 ? `/lowongan/page/${page}/` : "/lowongan/";
       }
@@ -234,6 +272,8 @@ const quickCategories = [
       if (province) params.set("provinsi", province);
       if (city) params.set("kota", city);
       if (district) params.set("kecamatan", district);
+      if (empType) params.set("tipe", empType);
+      if (education) params.set("pendidikan", education);
 
       const query = params.toString();
       return query ? `/lowongan/?${query}` : "/lowongan/";
@@ -448,6 +488,8 @@ const quickCategories = [
       const province = (provinceInput?.value || "").trim() || initialProvince;
       const city = (cityInput?.value || "").trim() || initialCity;
       const district = (districtInput?.value || "").trim() || initialDistrict;
+      const empType = (typeInput?.value || "").trim();
+      const education = (eduInput?.value || "").trim();
 
       const params = new URLSearchParams();
       params.set(
@@ -471,6 +513,32 @@ const quickCategories = [
       if (province) params.set("province", `ilike.${province}`);
       if (city) params.set("location", `ilike.*${escapeLike(city)}*`);
       if (district) params.set("district", `ilike.${district}`);
+      if (empType) {
+        const typeTerms: Record<string, string[]> = {
+          Full: ["full", "penuh", "tetap", "permanen"],
+          Part: ["part", "paruh"],
+          Kontrak: ["kontrak", "contract", "pkwt", "freelance"],
+          Magang: ["magang", "intern"],
+        };
+        const terms = typeTerms[empType] || [empType];
+        params.append(
+          "and",
+          `(or(${terms.map((t) => `employment_type.ilike."*${escapeLike(t)}*"`).join(",")}))`
+        );
+      }
+      if (education) {
+        const eduTerms: Record<string, string[]> = {
+          SMA: ["sma", "smk", "slta"],
+          D3: ["d3", "diploma"],
+          S1: ["s1", "sarjana", "bachelor"],
+          S2: ["s2", "magister", "master"],
+        };
+        const terms = eduTerms[education] || [education];
+        params.append(
+          "and",
+          `(or(${terms.map((t) => `education.ilike."*${escapeLike(t)}*"`).join(",")}))`
+        );
+      }
 
       const from = (currentPage - 1) * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
@@ -501,23 +569,34 @@ const quickCategories = [
       renderPagination(totalPages);
     }
 
-    form?.addEventListener("submit", (event) => {
-      event.preventDefault();
+    function submitSearch() {
       currentPage = 1;
       const params = new URLSearchParams();
       const keyword = (keywordInput?.value || "").trim();
       const province = (provinceInput?.value || "").trim();
       const city = (cityInput?.value || "").trim();
       const district = (districtInput?.value || "").trim();
+      const empType = (typeInput?.value || "").trim();
+      const education = (eduInput?.value || "").trim();
 
       if (keyword) params.set("q", keyword);
       if (province) params.set("provinsi", province);
       if (city) params.set("kota", city);
       if (district) params.set("kecamatan", district);
+      if (empType) params.set("tipe", empType);
+      if (education) params.set("pendidikan", education);
 
       const qs = params.toString();
       window.location.href = qs ? `/lowongan/?${qs}` : "/lowongan/";
+    }
+
+    form?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submitSearch();
     });
+
+    typeInput?.addEventListener("change", submitSearch);
+    eduInput?.addEventListener("change", submitSearch);
 
     if (provinceInput && cityInput && districtInput) {
       void setupLocationFilters(provinceInput, cityInput, districtInput, {
@@ -538,7 +617,9 @@ const quickCategories = [
       true
     );
 
-    const hasFilters = Boolean(initialQuery || initialProvince || initialCity || initialDistrict);
+    const hasFilters = Boolean(
+      initialQuery || initialProvince || initialCity || initialDistrict || initialType || initialEducation
+    );
     const hasSsr = jobList?.dataset.ssr === "1";
 
     if (!hasFilters && currentPage === 1 && hasSsr) {
