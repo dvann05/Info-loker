@@ -5,3 +5,4 @@ Allow: /api/logo
 Disallow: /api/visit
 
 Sitemap: https://infolokerkita.web.id/sitemap.xml
+Sitemap: https://infolokerkita.web.id/news-sitemap.xml

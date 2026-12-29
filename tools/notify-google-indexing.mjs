@@ -214,12 +214,6 @@ async function main() {
   }
 
   console.log(`[google-indexing] Completed: ${okCount} succeeded, ${failCount} failed.`);
-
-  if (!getArgValue("--url") && fs.existsSync(QUEUE_FILE)) {
-    try {
-      fs.unlinkSync(QUEUE_FILE);
-    } catch {}
-  }
 }
 
 main().catch((err) => {
