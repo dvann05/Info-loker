@@ -32,4 +32,4 @@ __pycache__/
 automation/ai_company/reports/*.md
 
 # local utility scripts
-scripts/
+/scripts/
