@@ -1,4 +1,5 @@
 ---
+import Icon from "./Icon.astro";
 import { decodeHtmlEntities, formatJakartaDate, getJobDetailPath } from "../lib/seo";
 
 interface Props {
@@ -74,7 +75,7 @@ const detailPath = getJobDetailPath(job.slug);
   )}
 
   <div class="job-meta-row">
-    <span class="job-badge job-badge-location">📍 {decodedLocation}</span>
+    <span class="job-badge job-badge-location"><Icon name="map-pin" size={13} /> {decodedLocation}</span>
     <span class="job-badge job-badge-type">{decodedType}</span>
   </div>
 

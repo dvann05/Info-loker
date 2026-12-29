@@ -2,6 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import SiteHeader from "../../components/SiteHeader.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
+import Icon from "../../components/Icon.astro";
 import { supabase } from "../../lib/supabase";
 import {
   SITE_URL,
@@ -190,9 +191,9 @@ const initials = (decodedCompany || "PT")
               <h1>{decodedTitle}</h1>
               <p class="detail-company-name">{decodedCompany}</p>
               <div class="job-meta-row" style="margin-top: 8px;">
-                <span class="job-badge job-badge-location">📍 {decodedLocation}</span>
+                <span class="job-badge job-badge-location"><Icon name="map-pin" size={13} /> {decodedLocation}</span>
                 <span class="job-badge job-badge-type">{decodedType}</span>
-                <span class="job-badge job-badge-verified">🛡️ Sumber Resmi</span>
+                <span class="job-badge job-badge-verified"><Icon name="shield" size={13} /> Sumber Resmi</span>
               </div>
             </div>
           </div>
@@ -290,7 +291,7 @@ const initials = (decodedCompany || "PT")
         </div>
 
         <div class="trust-callout" role="note">
-          <span class="trust-callout-icon" aria-hidden="true">⚠️</span>
+          <span class="trust-callout-icon" aria-hidden="true"><Icon name="alert" size={18} /></span>
           <div>
             <strong>Waspada Penipuan Rekrutmen:</strong> Info Loker Kita tidak pernah memungut biaya apapun.
             Tanggal batas informasi bukan jaminan batas pendaftaran resmi perusahaan—selalu verifikasi melalui tautan sumber resmi.
@@ -305,10 +306,10 @@ const initials = (decodedCompany || "PT")
             rel="noopener noreferrer"
             class="btn-share btn-share-wa"
           >
-            💬 WhatsApp
+            WhatsApp
           </a>
           <button type="button" class="btn-share btn-share-copy" id="job-share-copy-btn">
-            🔗 Salin Tautan
+            Salin Tautan
           </button>
         </div>
       </article>
@@ -327,7 +328,7 @@ const initials = (decodedCompany || "PT")
               <a href={getJobDetailPath(item.slug)} class="related-job-card">
                 <strong>{decodeHtmlEntities(item.title)}</strong>
                 <span>{decodeHtmlEntities(item.company_name || "Perusahaan")}</span>
-                <small>📍 {decodeHtmlEntities(item.location || "Indonesia")} · {decodeHtmlEntities(item.employment_type || "Penuh Waktu")}</small>
+                <small>{decodeHtmlEntities(item.location || "Indonesia")} · {decodeHtmlEntities(item.employment_type || "Penuh Waktu")}</small>
               </a>
             ))}
           </div>
@@ -357,10 +358,10 @@ const initials = (decodedCompany || "PT")
     copyBtn?.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(window.location.href);
-        copyBtn.textContent = "Tersalin! ✅";
-        setTimeout(() => { copyBtn.textContent = "🔗 Salin Tautan"; }, 2500);
+        copyBtn.textContent = "Tautan tersalin";
+        setTimeout(() => { copyBtn.textContent = "Salin Tautan"; }, 2500);
       } catch {
-        copyBtn.textContent = "Berhasil!";
+        copyBtn.textContent = "Tersalin";
       }
     });
   </script>

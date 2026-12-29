@@ -99,7 +99,7 @@ const quickCategories = [
           <select id="district" disabled><option value="">Pilih kota/kabupaten dahulu</option></select>
         </div>
 
-        <button class="btn btn-primary" type="submit">Cari ↗</button>
+        <button class="btn btn-primary" type="submit">Cari</button>
       </form>
 
       <div class="quick-filters" aria-label="Filter cepat kategori">
@@ -385,7 +385,7 @@ const quickCategories = [
 
         const locBadge = document.createElement("span");
         locBadge.className = "job-badge job-badge-location";
-        locBadge.textContent = `📍 ${decodedLocation}`;
+        locBadge.textContent = decodedLocation;
 
         const typeBadge = document.createElement("span");
         typeBadge.className = "job-badge job-badge-type";

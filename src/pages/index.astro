@@ -3,6 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import JobCard from "../components/JobCard.astro";
+import Icon from "../components/Icon.astro";
 import { getAllMergedNews } from "../lib/news";
 import { JOB_CATEGORIES, fetchAllActiveJobs, groupJobsByCity } from "../lib/job-taxonomies";
 import { formatJakartaDate, getNewsDetailPath, resolveNewsThumbnail } from "../lib/seo";
@@ -31,19 +32,13 @@ const latestNews = allNews.slice(0, 3);
   <main>
     <section class="hero">
       <div class="container hero-content">
-        <div class="eyebrow">
-          <span class="eyebrow-dot" aria-hidden="true"></span>
-          INFO LOKER KITA — INFORMASI KERJA RESMI
-        </div>
+        <p class="hero-kicker">Portal Rekrutmen &amp; Berita Karier Indonesia</p>
 
-        <h1>
-          Temukan lowongan kerja<br />
-          yang <span>tepat untukmu.</span>
-        </h1>
+        <h1>Lowongan Kerja Terbaru di Indonesia</h1>
 
         <p class="hero-description">
-          Informasi lowongan kerja terbaru dari perusahaan resmi di Indonesia.
-          Cari peluang karir berdasarkan posisi dan lokasi, serta periksa sumber resmi sebelum melamar.
+          Telusuri daftar lowongan kerja aktif dari perusahaan dan kanal rekrutmen resmi.
+          Saring berdasarkan posisi, perusahaan, dan wilayah sebelum melamar.
         </p>
 
         <form class="search-panel" id="search-form" action="/lowongan/" method="get">
@@ -71,25 +66,24 @@ const latestNews = allNews.slice(0, 3);
           </div>
 
           <button class="btn btn-primary" type="submit">
-            Cari Lowongan ↗
+            Cari Lowongan
           </button>
         </form>
 
         <div class="hero-stats" aria-label="Ringkasan portal">
           <span class="hero-stat">
-            💼 <strong>{totalActiveJobs > 0 ? totalActiveJobs.toLocaleString("id-ID") : "Terbaru"}</strong> lowongan aktif
+            <Icon name="briefcase" size={15} />
+            <strong>{totalActiveJobs > 0 ? totalActiveJobs.toLocaleString("id-ID") : "Terbaru"}</strong> lowongan aktif
           </span>
           <span class="hero-stat">
-            📰 <strong>{allNews.length}</strong> berita dunia kerja
+            <Icon name="newspaper" size={15} />
+            <strong>{allNews.length}</strong> berita dunia kerja
           </span>
           <span class="hero-stat">
-            🛡️ <strong>100% Gratis</strong> tanpa pungutan
+            <Icon name="shield" size={15} />
+            <strong>100% Gratis</strong> tanpa pungutan biaya
           </span>
         </div>
-
-        <p class="hero-note">
-          Selalu periksa informasi dan tautan rekrutmen resmi sebelum melamar.
-        </p>
       </div>
     </section>
 
@@ -104,7 +98,7 @@ const latestNews = allNews.slice(0, 3);
         <div class="category-grid">
           {JOB_CATEGORIES.map((cat) => (
             <a href={`/lowongan/kategori/${cat.slug}/`} class="category-chip">
-              <span class="cat-icon" aria-hidden="true">{cat.icon}</span>
+              <span class="cat-icon" aria-hidden="true"><Icon name={cat.icon} size={19} /></span>
               <span class="cat-info">
                 <strong>{cat.name}</strong>
                 <small>{cat.shortDesc}</small>
@@ -118,7 +112,7 @@ const latestNews = allNews.slice(0, 3);
             <span class="quick-filter-label">Kota Populer:</span>
             {popularCities.map((city) => (
               <a href={`/lowongan/kota/${city.slug}/`} class="filter-pill">
-                📍 {city.name} ({city.jobs.length})
+                {city.name} ({city.jobs.length})
               </a>
             ))}
           </div>
@@ -217,21 +211,21 @@ const latestNews = allNews.slice(0, 3);
 
         <div class="feature-grid">
           <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">⌕</div>
-            <h3>Pencarian terarah</h3>
-            <p>Temukan lowongan berdasarkan kata kunci posisi dan filter lokasi wilayah.</p>
+            <div class="feature-icon" aria-hidden="true"><Icon name="search" size={20} /></div>
+            <h3>Pencarian per wilayah</h3>
+            <p>Saring lowongan berdasarkan posisi, provinsi, kabupaten/kota, hingga kecamatan.</p>
           </article>
 
           <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">✓</div>
-            <h3>Sumber rekrutmen</h3>
-            <p>Periksa sumber dan tautan rekrutmen asli perusahaan sebelum melamar.</p>
+            <div class="feature-icon" aria-hidden="true"><Icon name="check-circle" size={20} /></div>
+            <h3>Tautan sumber resmi</h3>
+            <p>Setiap daftar lowongan menyertakan rujukan ke situs perusahaan atau portal rekrutmen resmi.</p>
           </article>
 
           <article class="feature-card">
-            <div class="feature-icon" aria-hidden="true">◷</div>
-            <h3>Tanggal yang jelas</h3>
-            <p>Pantau tanggal publikasi dan batas informasi lowongan yang masih aktif.</p>
+            <div class="feature-icon" aria-hidden="true"><Icon name="clock" size={20} /></div>
+            <h3>Batas waktu jelas</h3>
+            <p>Hanya menampilkan lowongan yang masih aktif beserta tanggal publikasi dan batas lamarannya.</p>
           </article>
         </div>
       </div>

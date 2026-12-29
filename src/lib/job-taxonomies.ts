@@ -17,10 +17,18 @@ export interface ActiveJobRow {
   updated_at: string | null;
 }
 
+export type CategoryIconName =
+  | "factory"
+  | "package"
+  | "file-text"
+  | "shopping-bag"
+  | "wrench"
+  | "laptop";
+
 export interface JobCategoryDef {
   slug: string;
   name: string;
-  icon: string;
+  icon: CategoryIconName;
   shortDesc: string;
   description: string;
   searchQuery: string;
@@ -31,7 +39,7 @@ export const JOB_CATEGORIES: JobCategoryDef[] = [
   {
     slug: "manufaktur-pabrik",
     name: "Manufaktur & Pabrik",
-    icon: "🏭",
+    icon: "factory",
     shortDesc: "Operator, QA, Teknisi",
     description:
       "Kumpulan lowongan kerja manufaktur dan pabrik terbaru di Indonesia, mulai dari Operator Produksi, Quality Control (QC), QA, hingga Teknisi Mesin.",
@@ -54,7 +62,7 @@ export const JOB_CATEGORIES: JobCategoryDef[] = [
   {
     slug: "gudang-logistik",
     name: "Gudang & Logistik",
-    icon: "📦",
+    icon: "package",
     shortDesc: "Staff Gudang, Driver",
     description:
       "Temukan lowongan kerja gudang, logistik, ekspedisi, kurir, driver, dan supply chain terbaru dari perusahaan resmi di seluruh Indonesia.",
@@ -80,7 +88,7 @@ export const JOB_CATEGORIES: JobCategoryDef[] = [
   {
     slug: "administrasi",
     name: "Administrasi & Perkantoran",
-    icon: "💼",
+    icon: "file-text",
     shortDesc: "Admin, Data Entry, HR",
     description:
       "Daftar lowongan kerja administrasi, staff kantor, data entry, finance, accounting, dan HRD terbaru untuk lulusan SMA/SMK, D3, hingga S1.",
@@ -104,7 +112,7 @@ export const JOB_CATEGORIES: JobCategoryDef[] = [
   {
     slug: "ritel-penjualan",
     name: "Ritel & Penjualan",
-    icon: "🛒",
+    icon: "shopping-bag",
     shortDesc: "Kasir, Pramuniaga, SPG",
     description:
       "Info lowongan kerja ritel, sales, marketing, kasir, pramuniaga, shopkeeper, SPG/SPB, dan customer service terbaru di berbagai kota Indonesia.",
@@ -131,7 +139,7 @@ export const JOB_CATEGORIES: JobCategoryDef[] = [
   {
     slug: "teknik-otomotif",
     name: "Teknik & Otomotif",
-    icon: "🔧",
+    icon: "wrench",
     shortDesc: "Mekanik, Maintenance",
     description:
       "Lowongan kerja bidang teknik, otomotif, mekanik, maintenance, listrik, sipil, dan engineering terbaru dari perusahaan terpercaya di Indonesia.",
@@ -157,7 +165,7 @@ export const JOB_CATEGORIES: JobCategoryDef[] = [
   {
     slug: "teknologi-it",
     name: "Teknologi & IT",
-    icon: "💻",
+    icon: "laptop",
     shortDesc: "Staff IT, Developer, Desain",
     description:
       "Peluang karier bidang teknologi informasi, software developer, IT support, UI/UX, desain grafis, dan digital marketing terbaru di Indonesia.",

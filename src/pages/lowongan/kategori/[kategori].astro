@@ -92,7 +92,7 @@ const itemListSchema =
 
       <div class="section-heading">
         <div>
-          <h1>{category.icon} Lowongan Kerja {category.name}</h1>
+          <h1>Lowongan Kerja {category.name}</h1>
           <p>{category.description}</p>
         </div>
         <a href={`/lowongan/?q=${encodeURIComponent(category.searchQuery)}`} class="section-link">
@@ -126,7 +126,6 @@ const itemListSchema =
         </div>
       ) : (
         <div class="empty-state">
-          <div class="empty-state-icon" aria-hidden="true">🔍</div>
           <h2 class="empty-state-title">Belum ada lowongan aktif di kategori ini</h2>
           <p class="empty-state-desc">
             Jelajahi seluruh lowongan kerja aktif terbaru di berbagai sektor industri lainnya.

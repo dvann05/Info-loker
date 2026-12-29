@@ -21,7 +21,7 @@ import SiteFooter from "../../components/SiteFooter.astro";
 
       <section class="similar-jobs-section" id="similar-jobs-section" hidden>
         <div class="similar-jobs-header">
-          <h2>Lowongan Serupa Terkait 🎯</h2>
+          <h2>Lowongan Serupa Terkait</h2>
           <p id="similar-jobs-subtitle">Peluang karir lain di bidang atau wilayah yang sama.</p>
         </div>
         <div id="similar-jobs-list" class="job-grid"></div>
@@ -173,19 +173,19 @@ import SiteFooter from "../../components/SiteFooter.astro";
         specsGrid.append(item);
       }
 
-      addSpec("Lokasi", `📍 ${decodeHtmlEntities(job.location || "Indonesia")}`);
-      if (job.employment_type) addSpec("Jenis Pekerjaan", `💼 ${decodeHtmlEntities(job.employment_type)}`);
-      if (job.education) addSpec("Pendidikan", `🎓 ${decodeHtmlEntities(job.education)}`);
-      if (job.experience) addSpec("Pengalaman", `⏱ ${decodeHtmlEntities(job.experience)}`);
+      addSpec("Lokasi", decodeHtmlEntities(job.location || "Indonesia"));
+      if (job.employment_type) addSpec("Jenis Pekerjaan", decodeHtmlEntities(job.employment_type));
+      if (job.education) addSpec("Pendidikan", decodeHtmlEntities(job.education));
+      if (job.experience) addSpec("Pengalaman", decodeHtmlEntities(job.experience));
 
       if (job.salary_min != null || job.salary_max != null) {
         const min = job.salary_min != null ? `Rp${Number(job.salary_min).toLocaleString("id-ID")}` : "";
         const max = job.salary_max != null ? `Rp${Number(job.salary_max).toLocaleString("id-ID")}` : "";
-        addSpec("Perkiraan Gaji", `💰 ${min}${min && max ? " – " : ""}${max}`);
+        addSpec("Perkiraan Gaji", `${min}${min && max ? " – " : ""}${max}`);
       }
 
       if (job.deadline) {
-        addSpec("Batas Pendaftaran", `📅 ${formatJakartaDate(job.deadline)}`);
+        addSpec("Batas Pendaftaran", formatJakartaDate(job.deadline));
       }
 
       detail.append(specsGrid);
@@ -235,14 +235,14 @@ import SiteFooter from "../../components/SiteFooter.astro";
       const shareBtn = document.createElement("button");
       shareBtn.type = "button";
       shareBtn.className = "btn btn-secondary";
-      shareBtn.textContent = "Salin Tautan 🔗";
+      shareBtn.textContent = "Salin Tautan";
       shareBtn.onclick = async () => {
         try {
           await navigator.clipboard.writeText(`${SITE_URL}${getJobDetailPath(slug)}`);
-          shareBtn.textContent = "Tautan Tersalin! ✅";
-          setTimeout(() => { shareBtn.textContent = "Salin Tautan 🔗"; }, 2500);
+          shareBtn.textContent = "Tautan tersalin";
+          setTimeout(() => { shareBtn.textContent = "Salin Tautan"; }, 2500);
         } catch {
-          shareBtn.textContent = "Berhasil!";
+          shareBtn.textContent = "Tersalin";
         }
       };
       actions.append(shareBtn);
@@ -358,7 +358,7 @@ import SiteFooter from "../../components/SiteFooter.astro";
 
         const locBadge = document.createElement("span");
         locBadge.className = "job-badge job-badge-location";
-        locBadge.textContent = `📍 ${decodeHtmlEntities(simJob.location || "Indonesia")}`;
+        locBadge.textContent = decodeHtmlEntities(simJob.location || "Indonesia");
 
         const typeBadge = document.createElement("span");
         typeBadge.className = "job-badge job-badge-type";

@@ -264,10 +264,10 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
             rel="noopener noreferrer"
             class="btn-share btn-share-wa"
           >
-            💬 WhatsApp
+            WhatsApp
           </a>
           <button type="button" class="btn-share btn-share-copy" id="share-copy-btn">
-            🔗 Salin Tautan
+            Salin Tautan
           </button>
         </div>
 
@@ -290,7 +290,7 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
       {relatedArticles.length > 0 && (
         <section class="related-news-section">
           <div class="related-news-header">
-            <h2>Berita Terkait Lainnya 📰</h2>
+            <h2>Berita Terkait Lainnya</h2>
             <p>Ikuti perkembangan industri dan dunia kerja terkini.</p>
           </div>
           <div class="related-news-grid">
@@ -370,10 +370,10 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
         copyBtn.addEventListener("click", async () => {
           try {
             await navigator.clipboard.writeText(window.location.href);
-            copyBtn.textContent = "Tersalin! ✅";
-            setTimeout(() => { copyBtn.textContent = "🔗 Salin Tautan"; }, 2500);
+            copyBtn.textContent = "Tautan tersalin";
+            setTimeout(() => { copyBtn.textContent = "Salin Tautan"; }, 2500);
           } catch {
-            copyBtn.textContent = "Berhasil!";
+            copyBtn.textContent = "Tersalin";
           }
         });
       }

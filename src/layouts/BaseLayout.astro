@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import Icon from "../components/Icon.astro";
 import {
   DEFAULT_OG_IMAGE,
   SITE_URL,
@@ -128,7 +129,7 @@ const websiteSchema = {
         aria-label="Beranda"
         aria-current={isHomePage ? "page" : undefined}
       >
-        <span class="mobile-nav-icon" aria-hidden="true">🏠</span>
+        <span class="mobile-nav-icon" aria-hidden="true"><Icon name="home" size={20} /></span>
         <span class="mobile-nav-label">Beranda</span>
       </a>
       <a
@@ -137,7 +138,7 @@ const websiteSchema = {
         aria-label="Lowongan"
         aria-current={isLowongan ? "page" : undefined}
       >
-        <span class="mobile-nav-icon" aria-hidden="true">💼</span>
+        <span class="mobile-nav-icon" aria-hidden="true"><Icon name="briefcase" size={20} /></span>
         <span class="mobile-nav-label">Lowongan</span>
       </a>
       <a
@@ -146,7 +147,7 @@ const websiteSchema = {
         aria-label="Berita"
         aria-current={isBerita ? "page" : undefined}
       >
-        <span class="mobile-nav-icon" aria-hidden="true">📰</span>
+        <span class="mobile-nav-icon" aria-hidden="true"><Icon name="newspaper" size={20} /></span>
         <span class="mobile-nav-label">Berita</span>
       </a>
       <a
@@ -155,7 +156,7 @@ const websiteSchema = {
         aria-label="Tentang"
         aria-current={isTentang ? "page" : undefined}
       >
-        <span class="mobile-nav-icon" aria-hidden="true">ℹ️</span>
+        <span class="mobile-nav-icon" aria-hidden="true"><Icon name="info" size={20} /></span>
         <span class="mobile-nav-label">Tentang</span>
       </a>
     </nav>

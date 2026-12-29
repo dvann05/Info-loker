@@ -2,6 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import SiteHeader from "../../components/SiteHeader.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
+import Icon from "../../components/Icon.astro";
 import { getAllMergedNews, getMarkdownNews } from "../../lib/news";
 import { formatJakartaDate, getNewsDetailPath, resolveNewsThumbnail, serializeJsonLd } from "../../lib/seo";
 
@@ -29,7 +30,7 @@ const categories = Array.from(
     <div class="container">
       <nav class="portal-switcher" aria-label="Pilih kategori informasi">
         <a href="/lowongan/" class="portal-card">
-          <span class="portal-icon" aria-hidden="true">💼</span>
+          <span class="portal-icon" aria-hidden="true"><Icon name="briefcase" size={20} /></span>
           <span>
             <strong>Lowongan Kerja</strong>
             <small>Temukan pekerjaan terbaru</small>
@@ -37,7 +38,7 @@ const categories = Array.from(
         </a>
 
         <a href="/berita/" class="portal-card is-active" aria-current="page">
-          <span class="portal-icon" aria-hidden="true">📰</span>
+          <span class="portal-icon" aria-hidden="true"><Icon name="newspaper" size={20} /></span>
           <span>
             <strong>Berita</strong>
             <small>Informasi dan berita dunia kerja</small>
