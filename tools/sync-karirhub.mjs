@@ -8,7 +8,12 @@
  *   PUBLIC_SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... node tools/sync-karirhub.mjs
  */
 
+import fs from "node:fs";
+import path from "node:path";
+
 const BASE_URL = "https://karirhub.kemnaker.go.id";
+const SITE_ORIGIN = "https://infolokerkita.web.id";
+const INDEXING_QUEUE_FILE = path.resolve(process.cwd(), ".indexing-queue.json");
 const USER_AGENT = "Mozilla/5.0 (compatible; InfoLokerKitaBot/1.0; +https://infolokerkita.web.id)";
 const DRY_RUN = process.argv.includes("--dry-run");
 const MAX_PAGES = Math.max(1, Math.min(12, Number(process.env.SYNC_MAX_PAGES || "8")));
@@ -381,7 +386,7 @@ function buildJobRow(listItem, detail, detailHref) {
 }
 
 async function cleanupExpiredJobs(cutoffDate) {
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) return 0;
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) return [];
   try {
     const url = `${SUPABASE_URL}/rest/v1/jobs?deadline=lt.${encodeURIComponent(cutoffDate)}`;
     const res = await fetch(url, {
@@ -394,13 +399,31 @@ async function cleanupExpiredJobs(cutoffDate) {
     });
     if (!res.ok) {
       console.warn(`[sync-karirhub] Cleanup expired jobs warning (${res.status})`);
-      return 0;
+      return [];
     }
     const deleted = await res.json();
-    return Array.isArray(deleted) ? deleted.length : 0;
+    if (!Array.isArray(deleted)) return [];
+    return deleted.map((r) => r?.slug).filter(Boolean);
   } catch (err) {
     console.warn("[sync-karirhub] Cleanup expired jobs failed:", err.message);
-    return 0;
+    return [];
+  }
+}
+
+function writeIndexingQueue(updatedSlugs, deletedSlugs) {
+  const updated = updatedSlugs.map((slug) => `${SITE_ORIGIN}/lowongan/${slug}/`);
+  const deleted = deletedSlugs.map((slug) => `${SITE_ORIGIN}/lowongan/${slug}/`);
+  if (updated.length === 0 && deleted.length === 0) return;
+  try {
+    fs.writeFileSync(
+      INDEXING_QUEUE_FILE,
+      JSON.stringify({ updated, deleted, generatedAt: new Date().toISOString() }, null, 2)
+    );
+    console.log(
+      `[sync-karirhub] Queued ${updated.length} updated & ${deleted.length} deleted JobPosting URL(s) for Google Indexing API.`
+    );
+  } catch (err) {
+    console.warn("[sync-karirhub] Failed to write indexing queue:", err.message);
   }
 }
 
@@ -487,14 +510,15 @@ async function main() {
   const cutoffDate = new Date(Date.now() - EXPIRED_CLEANUP_DAYS * 86400 * 1000)
     .toISOString()
     .slice(0, 10);
+  let deletedSlugs = [];
   if (DRY_RUN) {
     console.log(
       `[sync-karirhub] [DRY RUN] Would cleanup expired jobs with deadline < ${cutoffDate} (>${EXPIRED_CLEANUP_DAYS} days old).`
     );
   } else {
-    const deletedCount = await cleanupExpiredJobs(cutoffDate);
+    deletedSlugs = await cleanupExpiredJobs(cutoffDate);
     console.log(
-      `[sync-karirhub] Auto-cleanup expired jobs (deadline < ${cutoffDate}): ${deletedCount} deleted.`
+      `[sync-karirhub] Auto-cleanup expired jobs (deadline < ${cutoffDate}): ${deletedSlugs.length} deleted.`
     );
   }
 
@@ -506,6 +530,7 @@ async function main() {
       console.log(
         `[sync-karirhub] Daily quota reached (${addedToday}/${MAX_NEW_JOBS} jobs added today ${todayWib}). Skipping.`
       );
+      writeIndexingQueue([], deletedSlugs);
       return;
     }
     console.log(
@@ -617,10 +642,14 @@ async function main() {
     return;
   }
 
+  const updatedSlugs = [];
   if (readyRows.length > 0) {
-    const count = await upsertJobs(readyRows.map((x) => x.row));
+    const rowsToSave = readyRows.map((x) => x.row);
+    const count = await upsertJobs(rowsToSave);
+    for (const r of rowsToSave) updatedSlugs.push(r.slug);
     console.log(`[sync-karirhub] Successfully upserted ${count} top bonafide job(s) to Supabase.`);
   }
+  writeIndexingQueue(updatedSlugs, deletedSlugs);
 }
 
 main().catch((err) => {
