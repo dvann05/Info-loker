@@ -2,6 +2,42 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import JobCard from "../components/JobCard.astro";
+import { supabase } from "../lib/supabase";
+import { getJakartaToday } from "../lib/seo";
+
+const todayWib = getJakartaToday();
+let latestJobs: Array<{
+  slug: string;
+  title: string;
+  company_name: string | null;
+  company_logo: string | null;
+  location: string | null;
+  employment_type: string | null;
+  description: string | null;
+  source_url: string | null;
+  apply_url: string | null;
+  published_at: string | null;
+}> = [];
+
+try {
+  const { data } = await supabase
+    .from("jobs")
+    .select(
+      "slug,title,company_name,company_logo,location,employment_type,description,source_url,apply_url,published_at"
+    )
+    .eq("status", "published")
+    .not("slug", "is", null)
+    .not("published_at", "is", null)
+    .not("deadline", "is", null)
+    .gte("deadline", todayWib)
+    .order("published_at", { ascending: false })
+    .order("slug", { ascending: true })
+    .limit(3);
+  latestJobs = (data ?? []).filter((j) => Boolean(j.slug));
+} catch {
+  latestJobs = [];
+}
 ---
 
 <BaseLayout
@@ -12,50 +48,82 @@ import SiteFooter from "../components/SiteFooter.astro";
   <SiteHeader active="none" />
 
   <main class="section">
-    <div class="container not-found-box">
-      <div class="not-found-code" aria-hidden="true">404</div>
-      <h1>Halaman Tidak Ditemukan</h1>
-      <p>
-        Alamat yang kamu buka mungkin salah, sudah dipindahkan, atau lowongan kerja tersebut telah melewati batas pendaftaran.
-      </p>
-      <div class="not-found-actions">
-        <a href="/lowongan/" class="btn btn-primary">Lihat Lowongan Aktif</a>
-        <a href="/berita/" class="btn btn-secondary">Baca Berita Kerja</a>
-        <a href="/" class="btn btn-secondary">Kembali ke Beranda</a>
+    <div class="container">
+      <div class="not-found-box">
+        <div class="not-found-code" aria-hidden="true">404</div>
+        <h1>Halaman Tidak Ditemukan</h1>
+        <p>
+          Alamat yang kamu buka mungkin salah, sudah dipindahkan, atau lowongan kerja tersebut telah melewati batas pendaftaran.
+        </p>
+        <div class="not-found-actions">
+          <a href="/lowongan/" class="btn btn-primary">Lihat Lowongan Aktif</a>
+          <a href="/berita/" class="btn btn-secondary">Baca Berita Kerja</a>
+          <a href="/" class="btn btn-secondary">Kembali ke Beranda</a>
+        </div>
       </div>
+
+      {latestJobs.length > 0 && (
+        <section class="not-found-suggestions" aria-labelledby="nf-jobs-heading">
+          <div class="section-heading">
+            <div>
+              <h2 id="nf-jobs-heading">Lowongan Aktif Terbaru</h2>
+              <p>Peluang kerja lain yang masih dibuka hari ini.</p>
+            </div>
+            <a href="/lowongan/" class="section-link">Semua lowongan →</a>
+          </div>
+          <div id="job-list" class="job-grid">
+            {latestJobs.map((job) => (
+              <JobCard job={job} headingTag="h3" />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   </main>
 
   <SiteFooter />
+
+  <script>
+    document.querySelector("#job-list")?.addEventListener(
+      "error",
+      (e) => {
+        const img = e.target;
+        if (img instanceof HTMLImageElement && img.dataset.initials) {
+          img.replaceWith(document.createTextNode(img.dataset.initials));
+        }
+      },
+      true
+    );
+  </script>
 </BaseLayout>
 
 <style>
   .not-found-box {
     max-width: 620px;
-    margin: 48px auto 72px;
-    padding: 36px 24px;
+    margin: 28px auto 44px;
+    padding: 32px 24px;
     text-align: center;
-    background: var(--card, #fff);
+    background: var(--surface, #fff);
     border: 1px solid var(--border, #e2e8f0);
-    border-radius: 18px;
+    border-radius: var(--radius, 12px);
   }
 
   .not-found-code {
-    font-size: clamp(48px, 10vw, 72px);
+    font-size: clamp(44px, 9vw, 64px);
     font-weight: 800;
-    color: var(--primary, #0b6bcb);
+    color: var(--primary, #0d5bbd);
     line-height: 1;
     margin-bottom: 12px;
   }
 
   .not-found-box h1 {
     margin: 0 0 12px;
-    font-size: clamp(22px, 4vw, 30px);
+    font-size: clamp(22px, 4vw, 28px);
   }
 
   .not-found-box p {
-    margin: 0 0 24px;
-    color: var(--muted, #64748b);
+    margin: 0 0 22px;
+    color: var(--muted, #52627a);
     line-height: 1.7;
   }
 
@@ -63,6 +131,10 @@ import SiteFooter from "../components/SiteFooter.astro";
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 12px;
+    gap: 10px;
+  }
+
+  .not-found-suggestions {
+    margin-top: 12px;
   }
 </style>
