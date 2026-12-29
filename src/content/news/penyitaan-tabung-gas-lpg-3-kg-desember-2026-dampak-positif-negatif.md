@@ -6,8 +6,8 @@ source_name: "Pemkab Aceh Tengah & Kementerian ESDM"
 source_url: "https://www.esdm.go.id/"
 published_at: "2026-12-29T22:15:00+07:00"
 updated_at: "2026-12-29T22:15:00+07:00"
-image_url: "/images/berita/penyitaan-tabung-gas-lpg-3-kg-desember-2026-dampak-positif-negatif.svg"
-image_alt: "Ilustrasi berita viral penyitaan tabung gas LPG 3 kg di warung pengecer dan dampaknya bagi masyarakat serta UMKM"
+image_url: "/images/berita/penyitaan-tabung-gas-lpg-3-kg-desember-2026-dampak-positif-negatif.webp"
+image_alt: "Foto tabung gas LPG 3 kg bersubsidi berwarna hijau dengan keterangan untuk masyarakat miskin yang sedang didistribusikan"
 slug: "penyitaan-tabung-gas-lpg-3-kg-desember-2026-dampak-positif-negatif"
 keywords: "sita tabung gas warung, penyitaan tabung gas LPG 3 kg di warung, razia gas 3 kg pengecer, sidak LPG 3 kg UMKM, aturan warung jual gas 3 kg, dampak penyitaan tabung gas warung, sub pangkalan LPG"
 ---
@@ -77,4 +77,4 @@ Bagi pemilik warung, pelaku UMKM, dan masyarakat:
 - Kementerian Energi dan Sumber Daya Mineral (ESDM): [Situs resmi Kementerian ESDM](https://www.esdm.go.id/)
 - PT Pertamina (Persero) — Layanan Informasi & Pengaduan Resmi: Call Center 135
 
-*Artikel disusun oleh redaksi Info Loker Kita berdasarkan rangkuman pemberitaan resmi sidak penertiban LPG 3 kg di warung serta ketentuan subsidi energi hingga akhir Desember 2026.*
+*Artikel disusun oleh redaksi Info Loker Kita berdasarkan rangkuman pemberitaan resmi sidak penertiban LPG 3 kg di warung serta ketentuan subsidi energi hingga akhir Desember 2026. Foto ilustrasi distribusi LPG 3 kg: SATELIT BM via Wikimedia Commons (CC BY-SA 4.0).*
