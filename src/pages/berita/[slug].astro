@@ -7,8 +7,10 @@ import {
   DEFAULT_OG_IMAGE,
   SITE_URL,
   buildBreadcrumbJsonLd,
+  buildFaqPageJsonLd,
   cleanMetaText,
   ensureMinMetaDescription,
+  extractFaqItemsFromMarkdown,
   formatJakartaDate,
   formatSeoTitle,
   getNewsDetailPath,
@@ -194,6 +196,8 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
   { name: "Berita", url: "/berita/" },
   { name: article.title, url: canonicalUrl },
 ]) : null;
+
+const faqSchema = article ? buildFaqPageJsonLd(extractFaqItemsFromMarkdown(article.content)) : null;
 ---
 
 {article ? (
@@ -215,6 +219,12 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
         <script
           type="application/ld+json"
           set:html={serializeJsonLd(breadcrumbSchema)}
+        />
+      )}
+      {faqSchema && (
+        <script
+          type="application/ld+json"
+          set:html={serializeJsonLd(faqSchema)}
         />
       )}
     </Fragment>

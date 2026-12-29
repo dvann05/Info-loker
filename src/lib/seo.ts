@@ -342,6 +342,104 @@ export interface BreadcrumbItem {
   url: string;
 }
 
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+function stripInlineMarkdown(text: string): string {
+  return decodeHtmlEntities(text)
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/__([^_]+)__/g, "$1")
+    .replace(/_([^_]+)_/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function extractFaqItemsFromMarkdown(rawContent: string | null | undefined): FaqItem[] {
+  if (!rawContent) return [];
+
+  const lines = rawContent
+    .replace(/\\r\\n/g, "\n")
+    .replace(/\\n/g, "\n")
+    .replace(/\r\n/g, "\n")
+    .split("\n");
+
+  const startIdx = lines.findIndex((line) =>
+    /^#{2,3}\s+(?:faq\b|pertanyaan\s+yang\s+sering\s+muncul|tanya\s+jawab)/i.test(line.trim())
+  );
+  if (startIdx === -1) return [];
+
+  const startLevel = (lines[startIdx].trim().match(/^#+/)?.[0].length ?? 2);
+  const items: FaqItem[] = [];
+  let currentQuestion = "";
+  let answerLines: string[] = [];
+
+  const flush = () => {
+    const question = stripInlineMarkdown(currentQuestion).replace(/^\d+\.\s*/, "").trim();
+    const answer = stripInlineMarkdown(answerLines.join(" "));
+    if (question.length >= 8 && answer.length >= 15) {
+      items.push({ question, answer });
+    }
+    currentQuestion = "";
+    answerLines = [];
+  };
+
+  for (let i = startIdx + 1; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+
+    // Stop when reaching a sibling or higher heading, horizontal rule, or source/disclaimer footer
+    const headingMatch = trimmed.match(/^(#{1,6})\s+(.+)$/);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      if (level <= startLevel) {
+        break;
+      }
+      flush();
+      currentQuestion = headingMatch[2];
+      continue;
+    }
+
+    if (/^---+$/.test(trimmed) || /^\*\*Sumber\b/i.test(trimmed) || /^\*Artikel disusun\b/i.test(trimmed)) {
+      break;
+    }
+
+    // Standalone bold question line (e.g. "**Apakah pajak gaji naik?**")
+    const boldQuestionMatch = trimmed.match(/^\*\*([^*\n]+\?)\*\*$/);
+    if (boldQuestionMatch) {
+      flush();
+      currentQuestion = boldQuestionMatch[1];
+      continue;
+    }
+
+    if (currentQuestion && trimmed) {
+      answerLines.push(trimmed.replace(/^[-*]\s+/, ""));
+    }
+  }
+
+  flush();
+  return items;
+}
+
+export function buildFaqPageJsonLd(items: FaqItem[]): Record<string, unknown> | null {
+  if (!items.length) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
+}
+
 export function buildBreadcrumbJsonLd(items: BreadcrumbItem[]): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
