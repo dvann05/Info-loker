@@ -128,6 +128,9 @@ const quickCategories = [
       <div class="quick-filters" aria-label="Filter cepat kategori">
         <span class="quick-filter-label">Populer:</span>
         <a href="/lowongan/" class="filter-pill" data-q="">Semua</a>
+        <button type="button" id="saved-filter-btn" class="filter-pill">
+          Tersimpan (<span data-saved-count>0</span>)
+        </button>
         {quickCategories.map((cat) => (
           <a
             href={`/lowongan/?q=${encodeURIComponent(cat.q)}`}
@@ -190,6 +193,7 @@ const quickCategories = [
     import { querySupabaseRest } from "../../lib/supabase-rest";
     import { decodeHtmlEntities, formatJakartaDate, getJakartaToday, getJobDetailPath } from "../../lib/client-utils";
     import { setupLocationFilters } from "../../scripts/location-filter";
+    import { getSavedJobs, syncBookmarkButtons } from "../../scripts/bookmarks";
 
     type Job = {
       slug: string;
@@ -453,6 +457,27 @@ const quickCategories = [
         detail.className = "job-source";
         actions.append(detail);
 
+        const rightActions = document.createElement("div");
+        rightActions.style.display = "inline-flex";
+        rightActions.style.alignItems = "center";
+        rightActions.style.gap = "8px";
+
+        const bmBtn = document.createElement("button");
+        bmBtn.type = "button";
+        bmBtn.className = "bookmark-btn";
+        bmBtn.setAttribute("aria-pressed", "false");
+        bmBtn.setAttribute("aria-label", "Simpan lowongan");
+        bmBtn.dataset.bookmarkSlug = job.slug;
+        bmBtn.dataset.bookmarkTitle = decodedTitle;
+        bmBtn.dataset.bookmarkCompany = decodedCompany;
+        bmBtn.dataset.bookmarkLocation = decodedLocation;
+        bmBtn.dataset.bookmarkType = decodedType;
+        const bmLabel = document.createElement("span");
+        bmLabel.dataset.bookmarkLabel = "";
+        bmLabel.textContent = "Simpan";
+        bmBtn.append(bmLabel);
+        rightActions.append(bmBtn);
+
         if (job.apply_url) {
           const apply = document.createElement("a");
           apply.href = job.apply_url;
@@ -460,7 +485,7 @@ const quickCategories = [
           apply.rel = "nofollow noopener noreferrer";
           apply.textContent = "Lamar ↗";
           apply.className = "btn btn-primary";
-          actions.append(apply);
+          rightActions.append(apply);
         } else if (job.source_url) {
           const source = document.createElement("a");
           source.href = job.source_url;
@@ -468,14 +493,16 @@ const quickCategories = [
           source.rel = "nofollow noopener noreferrer";
           source.textContent = "Sumber ↗";
           source.className = "job-source job-source-muted";
-          actions.append(source);
+          rightActions.append(source);
         }
 
+        actions.append(rightActions);
         card.append(company, title, metaRow, description, actions);
         frag.append(card);
       }
 
       jobList.replaceChildren(frag);
+      syncBookmarkButtons(jobList);
     }
 
     async function loadJobs() {
@@ -616,6 +643,67 @@ const quickCategories = [
       },
       true
     );
+
+    const savedFilterBtn = document.querySelector<HTMLButtonElement>("#saved-filter-btn");
+    let showingSaved = false;
+
+    function renderSavedView() {
+      if (!jobList || !jobStatus) return;
+      const saved = getSavedJobs();
+      if (pagination) pagination.replaceChildren();
+      if (!saved.length) {
+        jobStatus.textContent = "0 lowongan tersimpan.";
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        const t = document.createElement("h3");
+        t.className = "empty-state-title";
+        t.textContent = "Belum ada lowongan tersimpan";
+        const d = document.createElement("p");
+        d.className = "empty-state-desc";
+        d.textContent = "Klik tombol Simpan pada kartu lowongan untuk menandai lowongan incaran Anda.";
+        const back = document.createElement("a");
+        back.className = "btn btn-secondary";
+        back.textContent = "Lihat Semua Lowongan";
+        back.href = "/lowongan/";
+        empty.append(t, d, back);
+        jobList.replaceChildren(empty);
+        return;
+      }
+
+      const mapped: Job[] = saved.map((s) => ({
+        slug: s.slug,
+        title: s.title,
+        company_name: s.company_name,
+        company_logo: null,
+        location: s.location,
+        province: null,
+        city: null,
+        district: null,
+        employment_type: s.employment_type,
+        description: "",
+        source_url: "",
+        apply_url: null,
+        published_at: s.saved_at,
+        deadline: null,
+      }));
+      render(mapped, mapped.length);
+      jobStatus.textContent = `${mapped.length} lowongan tersimpan di perangkat ini.`;
+    }
+
+    savedFilterBtn?.addEventListener("click", () => {
+      showingSaved = !showingSaved;
+      document.querySelectorAll(".filter-pill").forEach((el) => el.classList.remove("is-active"));
+      if (showingSaved) {
+        savedFilterBtn.classList.add("is-active");
+        renderSavedView();
+      } else {
+        window.location.href = "/lowongan/";
+      }
+    });
+
+    window.addEventListener("ilk:bookmarks-changed", () => {
+      if (showingSaved) renderSavedView();
+    });
 
     const hasFilters = Boolean(
       initialQuery || initialProvince || initialCity || initialDistrict || initialType || initialEducation

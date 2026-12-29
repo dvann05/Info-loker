@@ -600,6 +600,36 @@ svg {
   background: var(--primary-subtle);
 }
 
+.bookmark-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.bookmark-btn:hover {
+  border-color: var(--primary-border);
+  color: var(--primary);
+  background: var(--primary-subtle);
+}
+
+.bookmark-btn.is-saved {
+  border-color: var(--primary);
+  background: var(--primary-subtle);
+  color: var(--primary-dark);
+}
+
+.bookmark-btn.is-saved svg {
+  fill: currentColor;
+}
+
 .quick-filter-label {
   font-size: 12px;
   font-weight: 700;

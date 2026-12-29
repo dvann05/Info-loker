@@ -83,24 +83,40 @@ const detailPath = getJobDetailPath(job.slug);
 
   <div class="job-card-actions">
     <a href={detailPath} class="job-source">Lihat detail →</a>
-    {showApplyButton && job.apply_url ? (
-      <a
-        href={job.apply_url}
-        target="_blank"
-        rel="nofollow noopener noreferrer"
-        class="btn btn-primary"
+    <div style="display: inline-flex; align-items: center; gap: 8px;">
+      <button
+        type="button"
+        class="bookmark-btn"
+        aria-pressed="false"
+        aria-label="Simpan lowongan"
+        data-bookmark-slug={job.slug}
+        data-bookmark-title={decodedTitle}
+        data-bookmark-company={decodedCompany}
+        data-bookmark-location={decodedLocation}
+        data-bookmark-type={decodedType}
       >
-        Lamar ↗
-      </a>
-    ) : job.source_url ? (
-      <a
-        href={job.source_url}
-        target="_blank"
-        rel="nofollow noopener noreferrer"
-        class="job-source job-source-muted"
-      >
-        Sumber ↗
-      </a>
-    ) : null}
+        <Icon name="bookmark" size={14} />
+        <span data-bookmark-label>Simpan</span>
+      </button>
+      {showApplyButton && job.apply_url ? (
+        <a
+          href={job.apply_url}
+          target="_blank"
+          rel="nofollow noopener noreferrer"
+          class="btn btn-primary"
+        >
+          Lamar ↗
+        </a>
+      ) : job.source_url ? (
+        <a
+          href={job.source_url}
+          target="_blank"
+          rel="nofollow noopener noreferrer"
+          class="job-source job-source-muted"
+        >
+          Sumber ↗
+        </a>
+      ) : null}
+    </div>
   </div>
 </article>

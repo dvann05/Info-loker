@@ -311,6 +311,20 @@ const initials = (decodedCompany || "PT")
           <button type="button" class="btn-share btn-share-copy" id="job-share-copy-btn">
             Salin Tautan
           </button>
+          <button
+            type="button"
+            class="bookmark-btn"
+            aria-pressed="false"
+            aria-label="Simpan lowongan"
+            data-bookmark-slug={job.slug}
+            data-bookmark-title={decodedTitle}
+            data-bookmark-company={decodedCompany}
+            data-bookmark-location={decodedLocation}
+            data-bookmark-type={decodedType}
+          >
+            <Icon name="bookmark" size={14} />
+            <span data-bookmark-label>Simpan</span>
+          </button>
         </div>
       </article>
 

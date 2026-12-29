@@ -1,3 +1,5 @@
+import { initJobBookmarks } from "./bookmarks";
+
 const canonical = document.querySelector<HTMLLinkElement>(
   'link[rel="canonical"]'
 );
@@ -89,3 +91,5 @@ if (scrollTopBtn) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 }
+
+initJobBookmarks();
