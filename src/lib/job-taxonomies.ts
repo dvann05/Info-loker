@@ -260,29 +260,92 @@ export function groupJobsByCity(jobs: ActiveJobRow[], minJobs = 3): CityBucket[]
     .sort((a, b) => b.jobs.length - a.jobs.length || a.name.localeCompare(b.name));
 }
 
-export async function fetchAllActiveJobs(): Promise<ActiveJobRow[]> {
-  const todayWib = getJakartaToday();
-  const rows = await fetchAllSupabaseRows<ActiveJobRow>((from, to) =>
-    supabase
-      .from("jobs")
-      .select(
-        "slug,title,company_name,company_logo,location,city,province,employment_type,description,source_url,apply_url,published_at,updated_at"
-      )
-      .eq("status", "published")
-      .not("slug", "is", null)
-      .not("published_at", "is", null)
-      .not("deadline", "is", null)
-      .gte("deadline", todayWib)
-      .order("published_at", { ascending: false })
-      .order("slug", { ascending: true })
-      .range(from, to)
+const logoValidityCache = new Map<string, boolean>();
+let cachedActiveJobsPromise: Promise<ActiveJobRow[]> | null = null;
+
+async function isImageUrlReachable(url: string): Promise<boolean> {
+  if (logoValidityCache.has(url)) {
+    return logoValidityCache.get(url)!;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    const res = await fetch(url, {
+      method: "HEAD",
+      redirect: "follow",
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    const contentType = (res.headers.get("content-type") || "").toLowerCase();
+    const ok = res.ok && (!contentType || contentType.startsWith("image/"));
+    logoValidityCache.set(url, ok);
+    return ok;
+  } catch {
+    logoValidityCache.set(url, false);
+    return false;
+  }
+}
+
+async function sanitizeBrokenLogos(jobs: ActiveJobRow[]): Promise<ActiveJobRow[]> {
+  const uniqueUrls = Array.from(
+    new Set(
+      jobs
+        .map((j) => (j.company_logo || "").trim())
+        .filter((u) => /^https?:\/\//i.test(u))
+    )
   );
 
-  const seen = new Set<string>();
-  return rows.filter((job) => {
-    const slug = (job.slug || "").trim();
-    if (!slug || seen.has(slug)) return false;
-    seen.add(slug);
-    return true;
+  const CONCURRENCY = 20;
+  for (let i = 0; i < uniqueUrls.length; i += CONCURRENCY) {
+    const batch = uniqueUrls.slice(i, i + CONCURRENCY);
+    await Promise.all(batch.map((url) => isImageUrlReachable(url)));
+  }
+
+  return jobs.map((job) => {
+    const logo = (job.company_logo || "").trim();
+    if (!logo) return job;
+    if (/^https?:\/\//i.test(logo) && !logoValidityCache.get(logo)) {
+      return { ...job, company_logo: null };
+    }
+    return job;
   });
+}
+
+export async function fetchAllActiveJobs(): Promise<ActiveJobRow[]> {
+  if (cachedActiveJobsPromise) {
+    return cachedActiveJobsPromise;
+  }
+
+  cachedActiveJobsPromise = (async () => {
+    const todayWib = getJakartaToday();
+    const rows = await fetchAllSupabaseRows<ActiveJobRow>((from, to) =>
+      supabase
+        .from("jobs")
+        .select(
+          "slug,title,company_name,company_logo,location,city,province,employment_type,description,source_url,apply_url,published_at,updated_at"
+        )
+        .eq("status", "published")
+        .not("slug", "is", null)
+        .not("published_at", "is", null)
+        .not("deadline", "is", null)
+        .gte("deadline", todayWib)
+        .order("published_at", { ascending: false })
+        .order("slug", { ascending: true })
+        .range(from, to)
+    );
+
+    const seen = new Set<string>();
+    const deduped = rows.filter((job) => {
+      const slug = (job.slug || "").trim();
+      if (!slug || seen.has(slug)) return false;
+      seen.add(slug);
+      return true;
+    });
+
+    return sanitizeBrokenLogos(deduped);
+  })();
+
+  return cachedActiveJobsPromise;
 }

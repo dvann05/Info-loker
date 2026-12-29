@@ -284,12 +284,12 @@ svg {
 }
 
 .search-field select:disabled {
-  color: #94a3b8;
+  color: var(--muted);
   cursor: not-allowed;
 }
 
 .search-field input::placeholder {
-  color: #94a3b8;
+  color: var(--muted);
   font-weight: 400;
 }
 
@@ -817,7 +817,7 @@ svg {
 
 .job-badge-date {
   background: #f8fafc;
-  color: #64748b;
+  color: #475569;
   border: 1px solid #e2e8f0;
 }
 
@@ -1344,7 +1344,7 @@ svg {
   line-height: 1.65;
 }
 
-.footer-col h4 {
+.footer-col .footer-heading {
   margin: 0 0 12px;
   font-size: 14px;
   font-weight: 750;
@@ -1361,6 +1361,8 @@ svg {
 }
 
 .footer-nav-list a {
+  display: inline-block;
+  padding: 3px 0;
   font-size: 13.5px;
   color: var(--muted);
   transition: color 0.15s ease;
@@ -1478,7 +1480,10 @@ svg {
   }
 
   .nav-links a:not(.nav-cta) {
-    padding: 6px 8px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 8px 10px;
   }
 
   .hero {

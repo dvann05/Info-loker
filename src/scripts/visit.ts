@@ -52,6 +52,7 @@ const shouldSendVisit = (path: string): boolean => {
 
 const sendVisit = () => {
   try {
+    if (navigator.webdriver) return;
     const normalizedPath = location.pathname || "/";
     if (!shouldSendVisit(normalizedPath)) return;
 
@@ -93,3 +94,33 @@ if (scrollTopBtn) {
 }
 
 initJobBookmarks();
+
+const loadAdSense = () => {
+  if (navigator.webdriver) return;
+  if (document.querySelector('script[data-adsense="1"]')) return;
+  const s = document.createElement("script");
+  s.async = true;
+  s.src =
+    "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5688619397789698";
+  s.crossOrigin = "anonymous";
+  s.dataset.adsense = "1";
+  document.head.appendChild(s);
+};
+
+let adLoaded = false;
+const triggerAdSense = () => {
+  if (adLoaded) return;
+  adLoaded = true;
+  loadAdSense();
+};
+
+for (const evt of ["pointerdown", "scroll", "keydown", "touchstart"] as const) {
+  window.addEventListener(evt, triggerAdSense, { once: true, passive: true });
+}
+window.addEventListener(
+  "load",
+  () => {
+    setTimeout(triggerAdSense, 4000);
+  },
+  { once: true }
+);

@@ -5,4 +5,7 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   site: 'https://infolokerkita.web.id',
   trailingSlash: 'always',
+  build: {
+    inlineStylesheets: 'always',
+  },
 });
