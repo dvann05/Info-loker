@@ -13,6 +13,7 @@
     "astro": "astro"
   },
   "dependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
     "@supabase/supabase-js": "^2.118.0",
     "astro": "^5.18.2",
     "marked": "^18.2.0",

@@ -14,6 +14,7 @@ import path from "node:path";
 const BASE_URL = "https://karirhub.kemnaker.go.id";
 const SITE_ORIGIN = "https://infolokerkita.web.id";
 const INDEXING_QUEUE_FILE = path.resolve(process.cwd(), ".indexing-queue.json");
+const THREADS_QUEUE_FILE = path.resolve(process.cwd(), ".threads-queue.json");
 const USER_AGENT = "Mozilla/5.0 (compatible; InfoLokerKitaBot/1.0; +https://infolokerkita.web.id)";
 const DRY_RUN = process.argv.includes("--dry-run");
 const MAX_PAGES = Math.max(1, Math.min(12, Number(process.env.SYNC_MAX_PAGES || "8")));
@@ -470,6 +471,31 @@ function writeIndexingQueue(updatedSlugs, deletedSlugs) {
   }
 }
 
+function writeThreadsQueue(rows) {
+  if (!Array.isArray(rows) || rows.length === 0) return;
+  const jobs = rows.map((row) => ({
+    slug: row.slug,
+    title: row.title,
+    company_name: row.company_name,
+    location: row.location,
+    city: row.city,
+    province: row.province,
+    education: row.education,
+    employment_type: row.employment_type,
+    deadline: row.deadline,
+    url: `${SITE_ORIGIN}/lowongan/${row.slug}/`,
+  }));
+  try {
+    fs.writeFileSync(
+      THREADS_QUEUE_FILE,
+      JSON.stringify({ jobs, generatedAt: new Date().toISOString() }, null, 2)
+    );
+    console.log(`[sync-karirhub] Queued ${jobs.length} new job(s) for Threads auto-post.`);
+  } catch (err) {
+    console.warn("[sync-karirhub] Failed to write Threads queue:", err.message);
+  }
+}
+
 async function countJobsAddedToday(todayWib) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) return 0;
   try {
@@ -718,6 +744,7 @@ async function main() {
     const rowsToSave = readyRows.map((x) => x.row);
     const count = await upsertJobs(rowsToSave);
     for (const r of rowsToSave) updatedSlugs.push(r.slug);
+    writeThreadsQueue(rowsToSave);
     console.log(`[sync-karirhub] Successfully upserted ${count} top bonafide job(s) to Supabase.`);
   }
   writeIndexingQueue(updatedSlugs, deletedSlugs);

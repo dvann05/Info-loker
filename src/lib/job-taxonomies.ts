@@ -95,6 +95,87 @@ export const CITY_GUIDES: Record<string, CityGuideDef> = {
       },
     ],
   },
+  tangerang: {
+    heading: "Panduan Melamar Kerja di Tangerang & Kawasan Industri Banten",
+    intro:
+      "Wilayah Tangerang Raya (Kota Tangerang, Kabupaten Tangerang, dan Tangerang Selatan) merupakan pusat industri manufaktur, pergudangan logistik, penerbangan (Bandara Soekarno-Hatta), serta perkantoran modern di BSD dan Alam Sutera.",
+    highlights: [
+      { label: "UMK Kota Tangerang 2027", value: "Rp5.750.389 (Kepgub Banten No. 714 Tahun 2026)" },
+      { label: "UMK Kab. Tangerang & Tangsel", value: "Rp5.580.783 (Kab.) & Rp5.556.970 (Tangsel)" },
+      { label: "Kawasan Utama", value: "Cikupa, Balaraja, Jatake, Bitung, Pasar Kemis, BSD" },
+    ],
+    faqs: [
+      {
+        question: "Berapa UMK Tangerang tahun 2027?",
+        answer:
+          "Berdasarkan Keputusan Gubernur Banten Nomor 714 Tahun 2026, UMK 2027 untuk Kota Tangerang sebesar Rp5.750.389, Kabupaten Tangerang Rp5.580.783, dan Kota Tangerang Selatan Rp5.556.970 per bulan untuk masa kerja di bawah 1 tahun.",
+      },
+      {
+        question: "Kawasan industri apa saja yang banyak membuka lowongan di Tangerang?",
+        answer:
+          "Pusat lowongan manufaktur dan gudang di Tangerang tersebar di Kawasan Industri Jatake, Cikupa Mas, Balaraja, Bitung, Pasar Kemis, serta kawasan logistik sekitar Bandara Soekarno-Hatta dan perkantoran BSD/Alam Sutera.",
+      },
+      {
+        question: "Apakah lowongan kerja di Tangerang melalui Info Loker Kita bebas biaya?",
+        answer:
+          "Ya, seluruh informasi lowongan di Info Loker Kita berasal dari kanal rekrutmen resmi (Karirhub Kemnaker dan situs karier perusahaan) yang tidak memungut biaya pendaftaran, tes, maupun akomodasi.",
+      },
+    ],
+  },
+  "jakarta-selatan": {
+    heading: "Panduan Melamar Kerja di Jakarta Selatan",
+    intro:
+      "Jakarta Selatan adalah pusat kawasan bisnis utama di DKI Jakarta—mencakup SCBD, Kuningan, Sudirman, Gatot Subroto, dan koridor TB Simatupang—dengan konsentrasi tinggi perusahaan multinasional, perbankan, teknologi, ritel, dan jasa profesional.",
+    highlights: [
+      { label: "UMP DKI Jakarta 2027", value: "Rp6.136.941 (Kepgub DKI Jakarta No. 1270 Tahun 2026)" },
+      { label: "Koridor Bisnis Utama", value: "SCBD, Kuningan, Sudirman, TB Simatupang, Kemang" },
+      { label: "Sektor Dominan", value: "Perkantoran, Teknologi & IT, Perbankan, Ritel & F&B" },
+    ],
+    faqs: [
+      {
+        question: "Berapa UMP DKI Jakarta (Jakarta Selatan) tahun 2027?",
+        answer:
+          "Berdasarkan Keputusan Gubernur DKI Jakarta Nomor 1270 Tahun 2026, UMP DKI Jakarta tahun 2027 ditetapkan sebesar Rp6.136.941 per bulan (naik 7,10% dari Rp5.729.876 pada tahun 2026) dan berlaku untuk seluruh wilayah administrasi Jakarta termasuk Jakarta Selatan.",
+      },
+      {
+        question: "Posisi apa yang paling banyak dicari perusahaan di Jakarta Selatan?",
+        answer:
+          "Lowongan di Jakarta Selatan didominasi posisi Administrasi, Finance & Accounting, Sales/Account Executive, Customer Service, Digital Marketing, IT/Software Developer, serta operasional ritel dan F&B.",
+      },
+      {
+        question: "Apakah lulusan SMA/SMK bisa melamar kerja di Jakarta Selatan?",
+        answer:
+          "Bisa. Banyak perusahaan ritel, perhotelan, logistik, administrasi operasional, dan F&B di Jakarta Selatan yang membuka lowongan untuk lulusan SMA/SMK sederajat dengan syarat dan tautan daftar resmi.",
+      },
+    ],
+  },
+  bandung: {
+    heading: "Panduan Melamar Kerja di Bandung & Bandung Raya",
+    intro:
+      "Bandung dan kawasan Bandung Raya menawarkan ekosistem kerja yang beragam—mulai dari perusahaan teknologi dan industri kreatif di Kota Bandung hingga manufaktur tekstil, farmasi, dan makanan-minuman di Kabupaten Bandung serta Bandung Barat.",
+    highlights: [
+      { label: "UMK Kota Bandung 2027", value: "Rp5.075.356 (Kepgub Jabar 561/Kep.740-Kesra/2026)" },
+      { label: "UMK Kab. Bandung & KBB", value: "Rp4.273.454 (Kab. Bandung) & Rp4.321.021 (KBB)" },
+      { label: "Sektor Dominan", value: "IT & Kreatif, Ritel & Hospitality, Manufaktur, Farmasi" },
+    ],
+    faqs: [
+      {
+        question: "Berapa UMK Bandung tahun 2027?",
+        answer:
+          "Sesuai Keputusan Gubernur Jawa Barat Nomor 561/Kep.740-Kesra/2026, UMK 2027 untuk Kota Bandung ditetapkan sebesar Rp5.075.356, Kabupaten Bandung Barat Rp4.321.021, dan Kabupaten Bandung Rp4.273.454 per bulan.",
+      },
+      {
+        question: "Sektor pekerjaan apa yang paling berkembang di Bandung?",
+        answer:
+          "Kota Bandung kuat di bidang teknologi informasi, agensi kreatif, perhotelan/F&B, ritel modern, dan pendidikan, sementara kawasan pinggiran (Rancaekek, Dayeuhkolot, Padalarang, Cimahi) didominasi manufaktur dan pergudangan.",
+      },
+      {
+        question: "Bagaimana cara melamar kerja di Bandung dengan aman?",
+        answer:
+          "Gunakan tautan pendaftaran resmi yang tertera di halaman detail lowongan, verifikasi alamat perusahaan sebelum datang wawancara, dan hindari tawaran kerja yang meminta transfer uang jaminan atau biaya tes.",
+      },
+    ],
+  },
 };
 
 export interface ActiveJobRow {

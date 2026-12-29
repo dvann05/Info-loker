@@ -120,6 +120,13 @@ const description = ensureMinMetaDescription(
 
 const detailPath = getJobDetailPath(job.slug);
 const canonicalUrl = `${SITE_URL}${detailPath}`;
+const ogImageParams = new URLSearchParams({
+  title: decodedTitle.slice(0, 95),
+  company: decodedCompany.slice(0, 75),
+  location: decodedLocation.slice(0, 55),
+  type: decodedType.slice(0, 30),
+});
+const dynamicOgImage = `${SITE_URL}/api/og?${ogImageParams.toString()}`;
 const jobSchema = buildJobPostingJsonLd(job);
 const breadcrumbSchema = buildBreadcrumbJsonLd([
   { name: "Beranda", url: "/" },
@@ -150,6 +157,7 @@ const initials = (decodedCompany || "PT")
 <BaseLayout
   title={title}
   description={description}
+  ogImage={dynamicOgImage}
   ogType="article"
   canonical={canonicalUrl}
 >

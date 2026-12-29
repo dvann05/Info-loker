@@ -68,3 +68,10 @@ jobs:
       - name: Notify IndexNow (Bing, Yandex, DuckDuckGo)
         run: node tools/notify-indexnow.mjs
         continue-on-error: true
+
+      - name: Auto-post new jobs to Threads
+        run: node tools/post-threads.mjs
+        continue-on-error: true
+        env:
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}

@@ -34,3 +34,4 @@ automation/ai_company/reports/*.md
 # local utility scripts
 /scripts/
 .indexing-queue.json
+.threads-queue.json
