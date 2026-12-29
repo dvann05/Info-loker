@@ -70,9 +70,9 @@ function scoreJobQuality(row, detail) {
   const lowerComp = row.company_name.toLowerCase();
   const areaText = `${row.location} ${row.city || ""} ${row.province || ""} ${row.title}`;
   if (/\b(cikarang|karawang|bekasi|jababeka|mm2100|ejip|kiic|suryacipta)\b/i.test(areaText)) {
-    score += 55;
+    score += 75;
   } else if (isPriorityArea(areaText)) {
-    score += 40;
+    score += 35;
   }
   if (BONAFIDE_BRANDS.some((b) => lowerComp.includes(b))) score += 40;
   if (/\btbk\b|\bpersero\b|\bgroup\b|\bindonesia\b/i.test(row.company_name)) score += 20;
@@ -199,6 +199,22 @@ async function fetchText(url, timeoutMs = 15000) {
   }
 }
 
+function parseHomepageJobLinks(html) {
+  const links = [];
+  const seen = new Set();
+  const linkRegex = /href="(\/lowongan-dalam-negeri\/lowongan\/[^"]+)"/g;
+  for (const m of html.matchAll(linkRegex)) {
+    const href = decodeEntities(m[1]);
+    const uuidMatch = href.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+    if (!uuidMatch) continue;
+    const id = uuidMatch[1].toLowerCase();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    links.push({ id, href });
+  }
+  return links;
+}
+
 function parseListPage(html) {
   const unesc = html.replace(/\\"/g, '"');
   const marker = '"initialData":{"data":[';
@@ -229,8 +245,19 @@ function parseListPage(html) {
   return { items, hrefMap };
 }
 
+function extractRscText(html) {
+  const chunks = [];
+  const regex = /self\.__next_f\.push\(\[\s*1\s*,\s*("(?:\\.|[^"\\])*")\s*\]\)/g;
+  for (const m of html.matchAll(regex)) {
+    try {
+      chunks.push(JSON.parse(m[1]));
+    } catch {}
+  }
+  return chunks.length > 0 ? chunks.join("\n") : html.replace(/\\"/g, '"');
+}
+
 function parseDetailPage(html, id) {
-  const unesc = html.replace(/\\"/g, '"');
+  const unesc = extractRscText(html);
   const needle = `"id":"${id}"`;
   let searchPos = 0;
 
@@ -242,7 +269,16 @@ function parseDetailPage(html, id) {
       const raw = extractBalancedJson(unesc, objStart);
       if (raw && raw.includes('"employer"') && raw.includes('"description"')) {
         try {
-          return JSON.parse(raw);
+          const parsed = JSON.parse(raw);
+          // Resolve RSC $xx reference for description/qualification if present
+          for (const field of ["description", "qualification"]) {
+            if (typeof parsed[field] === "string" && /^\$[0-9a-f]+$/i.test(parsed[field])) {
+              const refId = parsed[field].slice(1);
+              const refMatch = unesc.match(new RegExp(`(?:^|\\n)${refId}:T[0-9a-f]+,([\\s\\S]*?)(?=\\n[0-9a-f]+:|$)`));
+              if (refMatch) parsed[field] = refMatch[1];
+            }
+          }
+          return parsed;
         } catch {}
       }
     }
@@ -288,12 +324,19 @@ function buildJobRow(listItem, detail, detailHref) {
 
   // Location extraction
   const regionName = decodeEntities(detail?.region?.name || "").trim();
-  let city = decodeEntities(detail?.region?.regionable?.name || listItem.cityName || "").trim();
+  let city = decodeEntities(listItem.cityName || "").trim();
   let province = "";
   if (regionName.includes(",")) {
     const parts = regionName.split(",").map((p) => p.trim()).filter(Boolean);
-    if (!city && parts[0]) city = parts[0];
-    if (parts.length >= 2) province = parts[parts.length - 1];
+    if (parts.length >= 2) {
+      province = parts[parts.length - 1];
+      if (!city) city = parts[parts.length - 2];
+    } else if (!city && parts[0]) {
+      city = parts[0];
+    }
+  }
+  if (!city) {
+    city = decodeEntities(detail?.region?.regionable?.name || "").trim();
   }
   const location = regionName || city || "Indonesia";
 
@@ -312,7 +355,7 @@ function buildJobRow(listItem, detail, detailHref) {
     return null;
   }
   const hasRichContent =
-    (rawDesc.length >= 180 && requirements.length >= 2) || rawDesc.length >= 350;
+    (rawDesc.length >= 100 && requirements.length >= 2) || rawDesc.length >= 250;
   if (!hasRichContent) {
     return null;
   }
@@ -357,7 +400,7 @@ function buildJobRow(listItem, detail, detailHref) {
   const applyUrl =
     (detail?.platformLink || listItem.platformLink || "").trim() || karirhubUrl;
   const companyLogo =
-    (detail?.employer?.logoUrl || listItem.companyLogoUri || "").trim() || null;
+    (detail?.employer?.logoUrl || detail?.employer?.logoUri || listItem.companyLogoUri || "").trim() || null;
 
   return {
     slug,
@@ -546,6 +589,24 @@ async function main() {
   const candidates = [];
   const seenIds = new Set();
 
+  // 0. Ambil lowongan unggulan dari beranda Karirhub (sering memuat PT manufaktur besar Cikarang/Bekasi)
+  try {
+    const homeHtml = await fetchText(`${BASE_URL}/`);
+    const homeLinks = parseHomepageJobLinks(homeHtml);
+    for (const { id, href } of homeLinks) {
+      if (seenIds.has(id)) continue;
+      seenIds.add(id);
+      candidates.push({
+        item: { id, title: "", companyName: "" },
+        href,
+        expectedSlug: "",
+        fromHomepage: true,
+      });
+    }
+  } catch (err) {
+    console.warn("[sync-karirhub] Homepage fetch failed:", err.message);
+  }
+
   for (let page = 1; page <= MAX_PAGES; page++) {
     try {
       const html = await fetchText(
@@ -573,18 +634,22 @@ async function main() {
 
   const existingSlugs = DRY_RUN
     ? new Set()
-    : await fetchExistingSlugs(candidates.map((c) => c.expectedSlug));
+    : await fetchExistingSlugs(candidates.map((c) => c.expectedSlug).filter(Boolean));
 
   const bonafideCandidates = candidates
     .filter(
-      (c) => !existingSlugs.has(c.expectedSlug) && isBonafideCompanyName(c.item.companyName)
+      (c) =>
+        c.fromHomepage ||
+        (!existingSlugs.has(c.expectedSlug) && isBonafideCompanyName(c.item.companyName))
     )
     .sort((a, b) => {
+      const aHome = a.fromHomepage ? 2 : 0;
+      const bHome = b.fromHomepage ? 2 : 0;
       const aPrio = isPriorityArea(`${a.item.cityName || ""} ${a.item.title || ""}`) ? 1 : 0;
       const bPrio = isPriorityArea(`${b.item.cityName || ""} ${b.item.title || ""}`) ? 1 : 0;
-      return bPrio - aPrio;
+      return bHome + bPrio - (aHome + aPrio);
     });
-  const toProcess = bonafideCandidates.slice(0, 32);
+  const toProcess = bonafideCandidates.slice(0, 36);
 
   console.log(
     `[sync-karirhub] Existing in DB: ${existingSlugs.size} | Bonafide candidates to inspect (strict Cikarang/Karawang/Jabodetabek): ${toProcess.length}`
@@ -617,11 +682,17 @@ async function main() {
     }
   }
 
+  // Deduplikasi slug hasil detail (terutama untuk kandidat dari beranda)
+  const resolvedExisting = DRY_RUN
+    ? new Set()
+    : await fetchExistingSlugs(scoredRows.map((x) => x.row.slug));
+
   // Ambil maksimal MAX_NEW_JOBS (default 2) terbaik & hindari perusahaan yang sama dalam 1 run
   scoredRows.sort((a, b) => b.score - a.score);
   const readyRows = [];
   const usedCompanies = new Set();
   for (const { row, score } of scoredRows) {
+    if (resolvedExisting.has(row.slug)) continue;
     const compKey = row.company_name.toLowerCase();
     if (usedCompanies.has(compKey)) continue;
     usedCompanies.add(compKey);
