@@ -5,22 +5,54 @@ const canonical = document.querySelector<HTMLLinkElement>(
 const currentPath = location.pathname.replace(/\/+$/, "");
 
 if (currentPath === "/lowongan/detail") {
-  const slug = new URLSearchParams(location.search).get("slug");
+  const slug = (new URLSearchParams(location.search).get("slug") || "").trim();
 
   if (slug) {
-    const url = new URL(location.pathname, location.origin);
-    url.searchParams.set("slug", slug);
+    const canonicalHref = new URL(
+      `/lowongan/${encodeURIComponent(slug)}/`,
+      location.origin
+    ).href;
 
-    canonical?.setAttribute("href", url.href);
+    canonical?.setAttribute("href", canonicalHref);
 
     document
       .querySelector('meta[property="og:url"]')
-      ?.setAttribute("content", url.href);
+      ?.setAttribute("content", canonicalHref);
   }
 }
 
+const VISIT_COOLDOWN_MS = 60_000;
+const VISITED_PATHS_KEY = "ilk_visited_paths";
+const LAST_PING_KEY = "ilk_last_visit_ping";
+
+const shouldSendVisit = (path: string): boolean => {
+  try {
+    const now = Date.now();
+    const lastPing = Number(sessionStorage.getItem(LAST_PING_KEY) || "0");
+    if (lastPing && now - lastPing < VISIT_COOLDOWN_MS) {
+      return false;
+    }
+
+    const raw = sessionStorage.getItem(VISITED_PATHS_KEY);
+    const visited: string[] = raw ? JSON.parse(raw) : [];
+    if (visited.includes(path)) {
+      return false;
+    }
+
+    visited.push(path);
+    sessionStorage.setItem(VISITED_PATHS_KEY, JSON.stringify(visited.slice(-30)));
+    sessionStorage.setItem(LAST_PING_KEY, String(now));
+    return true;
+  } catch {
+    return true;
+  }
+};
+
 const sendVisit = () => {
   try {
+    const normalizedPath = location.pathname || "/";
+    if (!shouldSendVisit(normalizedPath)) return;
+
     const ua = navigator.userAgent;
     const device = /tablet|ipad/i.test(ua)
       ? "Tablet"
@@ -32,7 +64,7 @@ const sendVisit = () => {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        path: location.pathname,
+        path: normalizedPath,
         referrer: document.referrer,
         device,
       }),

@@ -3,47 +3,22 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import JobCard from "../components/JobCard.astro";
-import { supabase } from "../lib/supabase";
-import { getLocalNews } from "../lib/local-news";
-import { formatJakartaDate, getJakartaToday, getNewsDetailPath } from "../lib/seo";
+import { getAllMergedNews } from "../lib/news";
+import { JOB_CATEGORIES, fetchAllActiveJobs, groupJobsByCity } from "../lib/job-taxonomies";
+import { formatJakartaDate, getNewsDetailPath, resolveNewsThumbnail } from "../lib/seo";
 
-const todayWib = getJakartaToday();
-let initialJobs: Array<{
-  slug: string;
-  title: string;
-  company_name: string | null;
-  company_logo: string | null;
-  location: string | null;
-  employment_type: string | null;
-  description: string | null;
-  source_url: string | null;
-  apply_url: string | null;
-  published_at: string | null;
-}> = [];
-let totalActiveJobs = 0;
-
+let allActiveJobs: Awaited<ReturnType<typeof fetchAllActiveJobs>> = [];
 try {
-  const { data, count } = await supabase
-    .from("jobs")
-    .select(
-      "slug,title,company_name,company_logo,location,employment_type,description,source_url,apply_url,published_at",
-      { count: "exact" }
-    )
-    .eq("status", "published")
-    .not("slug", "is", null)
-    .not("published_at", "is", null)
-    .not("deadline", "is", null)
-    .gte("deadline", todayWib)
-    .order("published_at", { ascending: false })
-    .order("slug", { ascending: true })
-    .limit(12);
-  initialJobs = (data ?? []).filter((j) => Boolean(j.slug));
-  totalActiveJobs = count ?? initialJobs.length;
+  allActiveJobs = await fetchAllActiveJobs();
 } catch {
-  initialJobs = [];
+  allActiveJobs = [];
 }
 
-const allNews = getLocalNews();
+const initialJobs = allActiveJobs.slice(0, 12);
+const totalActiveJobs = allActiveJobs.length;
+const popularCities = groupJobsByCity(allActiveJobs, 3).slice(0, 10);
+
+const allNews = await getAllMergedNews();
 const latestNews = allNews.slice(0, 3);
 ---
 
@@ -127,49 +102,27 @@ const latestNews = allNews.slice(0, 3);
           </div>
         </div>
         <div class="category-grid">
-          <a href="/lowongan/?q=Operator+Produksi" class="category-chip">
-            <span class="cat-icon" aria-hidden="true">🏭</span>
-            <span class="cat-info">
-              <strong>Manufaktur &amp; Pabrik</strong>
-              <small>Operator, QA, Teknisi</small>
-            </span>
-          </a>
-          <a href="/lowongan/?q=Gudang" class="category-chip">
-            <span class="cat-icon" aria-hidden="true">📦</span>
-            <span class="cat-info">
-              <strong>Gudang &amp; Logistik</strong>
-              <small>Staff Gudang, Driver</small>
-            </span>
-          </a>
-          <a href="/lowongan/?q=Administrasi" class="category-chip">
-            <span class="cat-icon" aria-hidden="true">💼</span>
-            <span class="cat-info">
-              <strong>Administrasi</strong>
-              <small>Admin, Data Entry, HR</small>
-            </span>
-          </a>
-          <a href="/lowongan/?q=Sales" class="category-chip">
-            <span class="cat-icon" aria-hidden="true">🛒</span>
-            <span class="cat-info">
-              <strong>Ritel &amp; Penjualan</strong>
-              <small>Kasir, Pramuniaga, SPG</small>
-            </span>
-          </a>
-          <a href="/lowongan/?q=Teknisi" class="category-chip">
-            <span class="cat-icon" aria-hidden="true">🔧</span>
-            <span class="cat-info">
-              <strong>Teknik &amp; Otomotif</strong>
-              <small>Mekanik, Maintenance</small>
-            </span>
-          </a>
-          <a href="/lowongan/?q=IT" class="category-chip">
-            <span class="cat-icon" aria-hidden="true">💻</span>
-            <span class="cat-info">
-              <strong>Teknologi &amp; IT</strong>
-              <small>Staff IT, Desain</small>
-            </span>
-          </a>
+          {JOB_CATEGORIES.map((cat) => (
+            <a href={`/lowongan/kategori/${cat.slug}/`} class="category-chip">
+              <span class="cat-icon" aria-hidden="true">{cat.icon}</span>
+              <span class="cat-info">
+                <strong>{cat.name}</strong>
+                <small>{cat.shortDesc}</small>
+              </span>
+            </a>
+          ))}
         </div>
+
+        {popularCities.length > 0 && (
+          <div class="quick-filters" style="margin-top: 20px;" aria-label="Lowongan berdasarkan kota populer">
+            <span class="quick-filter-label">Kota Populer:</span>
+            {popularCities.map((city) => (
+              <a href={`/lowongan/kota/${city.slug}/`} class="filter-pill">
+                📍 {city.name} ({city.jobs.length})
+              </a>
+            ))}
+          </div>
+        )}
       </div>
     </section>
 
@@ -215,33 +168,37 @@ const latestNews = allNews.slice(0, 3);
             <a href="/berita/" class="section-link">Semua berita →</a>
           </div>
 
-          <div class="news-preview-grid">
-            {latestNews.map((article) => (
-              <article class="news-preview-card">
-                <a href={getNewsDetailPath(article.slug)} class="news-preview-thumb" aria-label={article.title}>
-                  {article.image_url ? (
-                    <img
-                      src={article.image_url}
-                      alt={article.image_alt || article.title}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ) : (
-                    <div class="news-image-placeholder" aria-hidden="true">📰</div>
-                  )}
-                </a>
-                <div class="news-preview-body">
-                  <span class="news-preview-cat">{article.category}</span>
-                  <h3>
-                    <a href={getNewsDetailPath(article.slug)}>{article.title}</a>
-                  </h3>
-                  {article.excerpt && <p>{article.excerpt}</p>}
-                  <time datetime={article.published_at ?? undefined}>
-                    {formatJakartaDate(article.published_at, { day: "numeric", month: "short", year: "numeric" })}
-                  </time>
-                </div>
-              </article>
-            ))}
+          <div class="news-preview-grid" id="home-news-grid">
+            {latestNews.map((article) => {
+              const thumbUrl = resolveNewsThumbnail(article.slug, article.image_url);
+              return (
+                <article class="news-preview-card">
+                  <a href={getNewsDetailPath(article.slug)} class="news-preview-thumb" aria-label={article.title}>
+                    {thumbUrl ? (
+                      <img
+                        src={thumbUrl}
+                        alt={article.image_alt || article.title}
+                        loading="lazy"
+                        decoding="async"
+                        data-fallback={`/images/berita/${article.slug}.svg`}
+                      />
+                    ) : (
+                      <div class="news-image-placeholder" aria-hidden="true">📰</div>
+                    )}
+                  </a>
+                  <div class="news-preview-body">
+                    <span class="news-preview-cat">{article.category}</span>
+                    <h3>
+                      <a href={getNewsDetailPath(article.slug)}>{article.title}</a>
+                    </h3>
+                    {article.excerpt && <p>{article.excerpt}</p>}
+                    <time datetime={article.published_at ?? undefined}>
+                      {formatJakartaDate(article.published_at, { day: "numeric", month: "short", year: "numeric" })}
+                    </time>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -324,6 +281,26 @@ const latestNews = allNews.slice(0, 3);
         if (img instanceof HTMLImageElement && img.dataset.initials) {
           img.replaceWith(document.createTextNode(img.dataset.initials));
         }
+      },
+      true
+    );
+
+    document.querySelector("#home-news-grid")?.addEventListener(
+      "error",
+      (e) => {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement)) return;
+        const fallback = img.dataset.fallback;
+        if (fallback && img.dataset.triedFallback !== "1") {
+          img.dataset.triedFallback = "1";
+          img.src = fallback;
+          return;
+        }
+        const placeholder = document.createElement("div");
+        placeholder.className = "news-image-placeholder";
+        placeholder.setAttribute("aria-hidden", "true");
+        placeholder.textContent = "📰";
+        img.replaceWith(placeholder);
       },
       true
     );

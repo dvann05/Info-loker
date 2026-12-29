@@ -1,0 +1,185 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import SiteHeader from "../../../components/SiteHeader.astro";
+import SiteFooter from "../../../components/SiteFooter.astro";
+import JobCard from "../../../components/JobCard.astro";
+import {
+  JOB_CATEGORIES,
+  fetchAllActiveJobs,
+  matchesCategory,
+  type ActiveJobRow,
+  type JobCategoryDef,
+} from "../../../lib/job-taxonomies";
+import {
+  SITE_URL,
+  buildBreadcrumbJsonLd,
+  buildItemListJsonLd,
+  getJobDetailPath,
+  serializeJsonLd,
+} from "../../../lib/seo";
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const allJobs = await fetchAllActiveJobs();
+
+  return JOB_CATEGORIES.map((category) => {
+    const jobs = allJobs.filter((job) => matchesCategory(job, category));
+    return {
+      params: { kategori: category.slug },
+      props: {
+        category,
+        jobs: jobs.slice(0, 36),
+        totalJobs: jobs.length,
+      },
+    };
+  });
+}
+
+const { category, jobs, totalJobs } = Astro.props as {
+  category: JobCategoryDef;
+  jobs: ActiveJobRow[];
+  totalJobs: number;
+};
+
+const canonicalPath = `/lowongan/kategori/${category.slug}/`;
+const pageTitle = `Lowongan Kerja ${category.name} Terbaru | Info Loker Kita`;
+const pageDescription =
+  totalJobs > 0
+    ? `Temukan ${totalJobs} lowongan kerja ${category.name} terbaru dari perusahaan resmi di Indonesia. ${category.description}`
+    : category.description;
+
+const breadcrumbSchema = buildBreadcrumbJsonLd([
+  { name: "Beranda", url: "/" },
+  { name: "Lowongan Kerja", url: "/lowongan/" },
+  { name: category.name, url: canonicalPath },
+]);
+const itemListSchema =
+  jobs.length > 0
+    ? buildItemListJsonLd(
+        `Lowongan Kerja ${category.name} Terbaru`,
+        jobs.map((job) => ({
+          name: job.title,
+          url: getJobDetailPath(job.slug),
+        }))
+      )
+    : null;
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonical={`${SITE_URL}${canonicalPath}`}
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={serializeJsonLd(breadcrumbSchema)} />
+    {itemListSchema && (
+      <script type="application/ld+json" set:html={serializeJsonLd(itemListSchema)} />
+    )}
+  </Fragment>
+
+  <SiteHeader active="lowongan" />
+
+  <main class="section">
+    <div class="container">
+      <nav class="taxonomy-breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Beranda</a>
+        <span aria-hidden="true">/</span>
+        <a href="/lowongan/">Lowongan</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{category.name}</span>
+      </nav>
+
+      <div class="section-heading">
+        <div>
+          <h1>{category.icon} Lowongan Kerja {category.name}</h1>
+          <p>{category.description}</p>
+        </div>
+        <a href={`/lowongan/?q=${encodeURIComponent(category.searchQuery)}`} class="section-link">
+          Filter &amp; cari lebih spesifik →
+        </a>
+      </div>
+
+      <div class="quick-filters" aria-label="Kategori lowongan lainnya">
+        <span class="quick-filter-label">Kategori:</span>
+        <a href="/lowongan/" class="filter-pill">Semua</a>
+        {JOB_CATEGORIES.map((cat) => (
+          <a
+            href={`/lowongan/kategori/${cat.slug}/`}
+            class={`filter-pill${cat.slug === category.slug ? " is-active" : ""}`}
+            aria-current={cat.slug === category.slug ? "page" : undefined}
+          >
+            {cat.name}
+          </a>
+        ))}
+      </div>
+
+      <p class="taxonomy-count">
+        Menampilkan {jobs.length} dari {totalJobs} lowongan aktif kategori <strong>{category.name}</strong>.
+      </p>
+
+      {jobs.length > 0 ? (
+        <div id="job-list" class="job-grid">
+          {jobs.map((job) => (
+            <JobCard job={job} headingTag="h2" showApplyButton={true} />
+          ))}
+        </div>
+      ) : (
+        <div class="empty-state">
+          <div class="empty-state-icon" aria-hidden="true">🔍</div>
+          <h2 class="empty-state-title">Belum ada lowongan aktif di kategori ini</h2>
+          <p class="empty-state-desc">
+            Jelajahi seluruh lowongan kerja aktif terbaru di berbagai sektor industri lainnya.
+          </p>
+          <a href="/lowongan/" class="btn btn-primary">Lihat Semua Lowongan →</a>
+        </div>
+      )}
+
+      <p class="back-home">
+        <a href="/lowongan/">← Kembali ke semua lowongan kerja</a>
+      </p>
+    </div>
+  </main>
+
+  <SiteFooter />
+
+  <script>
+    document.querySelector("#job-list")?.addEventListener(
+      "error",
+      (e) => {
+        const img = e.target;
+        if (img instanceof HTMLImageElement && img.dataset.initials) {
+          img.replaceWith(document.createTextNode(img.dataset.initials));
+        }
+      },
+      true
+    );
+  </script>
+</BaseLayout>
+
+<style>
+  .taxonomy-breadcrumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 13.5px;
+    color: var(--muted, #5b6b82);
+  }
+
+  .taxonomy-breadcrumbs a {
+    color: var(--primary, #0b6bcb);
+    font-weight: 600;
+  }
+
+  .taxonomy-breadcrumbs a:hover {
+    text-decoration: underline;
+  }
+
+  .taxonomy-count {
+    margin: 14px 0 18px;
+    font-size: 14px;
+    color: var(--muted, #5b6b82);
+  }
+</style>

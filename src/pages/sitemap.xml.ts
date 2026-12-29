@@ -1,9 +1,7 @@
-import { supabase } from "../lib/supabase";
-import { getCollection } from "astro:content";
+import { getAllMergedNews } from "../lib/news";
+import { JOB_CATEGORIES, fetchAllActiveJobs, groupJobsByCity } from "../lib/job-taxonomies";
 import {
   SITE_URL,
-  fetchAllSupabaseRows,
-  getJakartaToday,
   getJobDetailPath,
   getNewsDetailPath,
   toIsoOrUndefined,
@@ -38,66 +36,44 @@ function latestIso(dates: Array<string | null | undefined>, fallback: string): s
   return latestMs > 0 ? new Date(latestMs).toISOString() : fallback;
 }
 
-function dedupeBySlug(rows: SitemapRow[]): Array<SitemapRow & { slug: string }> {
-  const seen = new Set<string>();
-  const result: Array<SitemapRow & { slug: string }> = [];
-  for (const row of rows) {
-    const slug = (row.slug || "").trim();
-    if (!slug || seen.has(slug)) continue;
-    seen.add(slug);
-    result.push({ ...row, slug });
-  }
-  return result;
-}
-
 export async function GET() {
-  const todayWib = getJakartaToday();
   const buildNowIso = new Date().toISOString();
 
-  let jobs: SitemapRow[];
-  let news: SitemapRow[];
+  let validJobs: Awaited<ReturnType<typeof fetchAllActiveJobs>>;
+  let validNews: Array<SitemapRow & { slug: string }>;
 
   try {
     // Filter disinkronkan persis dengan src/pages/lowongan/[slug].astro agar tidak ada URL 404 di sitemap
-    jobs = await fetchAllSupabaseRows<SitemapRow>((from, to) =>
-      supabase
-        .from("jobs")
-        .select("slug, published_at, updated_at")
-        .eq("status", "published")
-        .not("slug", "is", null)
-        .not("published_at", "is", null)
-        .not("deadline", "is", null)
-        .gte("deadline", todayWib)
-        .order("published_at", { ascending: false })
-        .order("slug", { ascending: true })
-        .range(from, to)
-    );
+    validJobs = await fetchAllActiveJobs();
 
-    news = await fetchAllSupabaseRows<SitemapRow>((from, to) =>
-      supabase
-        .from("news")
-        .select("slug, published_at, updated_at")
-        .eq("status", "published")
-        .not("slug", "is", null)
-        .order("published_at", { ascending: false })
-        .order("slug", { ascending: true })
-        .range(from, to)
-    );
+    validNews = (await getAllMergedNews()).map((item) => ({
+      slug: item.slug,
+      published_at: item.published_at,
+      updated_at: item.updated_at,
+    }));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("Gagal mengambil data untuk sitemap:", message);
     return new Response("Gagal membuat sitemap", { status: 500 });
   }
 
-  const validJobs = dedupeBySlug(jobs);
-  const validNews = dedupeBySlug(news);
-  const databaseSlugs = new Set(validNews.map((item) => item.slug));
-  const markdownNews = (await getCollection("news")).map((entry) => ({
-    slug: entry.data.slug || entry.id.replace(".md", ""),
-    published_at: entry.data.published_at ?? null,
-    updated_at: entry.data.updated_at ?? entry.data.published_at ?? null,
-  })).filter((item) => item.slug && !databaseSlugs.has(item.slug));
-  validNews.push(...markdownNews);
+  const cityBuckets = groupJobsByCity(validJobs, 3);
+  const categoryUrls = JOB_CATEGORIES.map((cat) => ({
+    loc: `${SITE_URL}/lowongan/kategori/${cat.slug}/`,
+    priority: "0.8",
+    lastmod: latestIso(
+      validJobs.map((j) => j.updated_at || j.published_at),
+      buildNowIso
+    ),
+  }));
+  const cityUrls = cityBuckets.map((city) => ({
+    loc: `${SITE_URL}/lowongan/kota/${city.slug}/`,
+    priority: "0.8",
+    lastmod: latestIso(
+      city.jobs.map((j) => j.updated_at || j.published_at),
+      buildNowIso
+    ),
+  }));
 
   const latestJobMod = latestIso(
     validJobs.map((j) => j.updated_at || j.published_at),
@@ -155,6 +131,8 @@ export async function GET() {
       priority: "0.9",
       lastmod: latestJobMod,
     },
+    ...categoryUrls,
+    ...cityUrls,
     ...jobPaginationUrls,
     {
       loc: `${SITE_URL}/berita/`,

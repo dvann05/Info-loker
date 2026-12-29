@@ -7,6 +7,7 @@ import {
   SITE_URL,
   buildBreadcrumbJsonLd,
   buildJobPostingJsonLd,
+  decodeHtmlEntities,
   ensureMinMetaDescription,
   fetchAllSupabaseRows,
   formatJakartaDate,
@@ -95,13 +96,22 @@ export async function getStaticPaths() {
 
 const { job, relatedJobs = [] } = Astro.props;
 
-const title = formatSeoTitle(job.title, job.company_name || "Info Loker Kita", 60);
-const cleanDescription = (job.description || `Informasi lowongan ${job.title}.`)
+const decodedTitle = decodeHtmlEntities(job.title).replace(/\s+/g, " ").trim();
+const decodedCompany = decodeHtmlEntities(job.company_name || "Perusahaan tidak diketahui").replace(/\s+/g, " ").trim();
+const decodedLocation = decodeHtmlEntities(job.location || job.city || "Indonesia").replace(/\s+/g, " ").trim();
+const decodedProvince = job.province ? decodeHtmlEntities(job.province).replace(/\s+/g, " ").trim() : null;
+const decodedType = decodeHtmlEntities(job.employment_type || "Penuh Waktu").replace(/\s+/g, " ").trim();
+const decodedEducation = job.education ? decodeHtmlEntities(job.education).replace(/\s+/g, " ").trim() : null;
+const decodedExperience = job.experience ? decodeHtmlEntities(job.experience).replace(/\s+/g, " ").trim() : null;
+const decodedBenefits = job.benefits ? decodeHtmlEntities(job.benefits).replace(/\\n/g, "\n").trim() : null;
+
+const title = formatSeoTitle(decodedTitle, decodedCompany || "Info Loker Kita", 60);
+const cleanDescription = decodeHtmlEntities(job.description || `Informasi lowongan ${decodedTitle}.`)
   .replace(/\\n/g, "\n")
   .trim();
 const description = ensureMinMetaDescription(
   cleanDescription,
-  `Lowongan kerja ${job.title} di ${job.company_name || "Indonesia"} (${job.location || job.city || "Indonesia"}). Cek syarat dan link pendaftaran resmi di Info Loker Kita.`,
+  `Lowongan kerja ${decodedTitle} di ${decodedCompany || "Indonesia"} (${decodedLocation}). Cek syarat dan link pendaftaran resmi di Info Loker Kita.`,
   155,
   110
 );
@@ -112,13 +122,13 @@ const jobSchema = buildJobPostingJsonLd(job);
 const breadcrumbSchema = buildBreadcrumbJsonLd([
   { name: "Beranda", url: "/" },
   { name: "Lowongan Kerja", url: "/lowongan/" },
-  { name: job.title, url: detailPath },
+  { name: decodedTitle, url: detailPath },
 ]);
 const jsonLd = serializeJsonLd(jobSchema);
 const breadcrumbJsonLd = serializeJsonLd(breadcrumbSchema);
 const applyUrl = job.apply_url || job.source_url;
 const requirements = Array.isArray(job.requirements)
-  ? job.requirements.filter(Boolean)
+  ? job.requirements.map((item: string) => decodeHtmlEntities(item).trim()).filter(Boolean)
   : [];
 const hasSalary = job.salary_min != null || job.salary_max != null;
 const salaryText = hasSalary
@@ -126,7 +136,7 @@ const salaryText = hasSalary
       job.salary_min != null && job.salary_max != null ? " – " : ""
     }${job.salary_max != null ? `Rp${Number(job.salary_max).toLocaleString("id-ID")}` : ""}`
   : null;
-const initials = (job.company_name || "PT")
+const initials = (decodedCompany || "PT")
   .split(/\s+/)
   .filter(Boolean)
   .slice(0, 2)
@@ -139,6 +149,7 @@ const initials = (job.company_name || "PT")
   title={title}
   description={description}
   ogType="article"
+  canonical={canonicalUrl}
 >
   <Fragment slot="head">
     <script type="application/ld+json" set:html={jsonLd} />
@@ -154,7 +165,7 @@ const initials = (job.company_name || "PT")
         <span aria-hidden="true">/</span>
         <a href="/lowongan/">Lowongan</a>
         <span aria-hidden="true">/</span>
-        <span aria-current="page">{job.title}</span>
+        <span aria-current="page">{decodedTitle}</span>
       </nav>
 
       <article class="detail-card">
@@ -164,7 +175,7 @@ const initials = (job.company_name || "PT")
               {job.company_logo ? (
                 <img
                   src={job.company_logo}
-                  alt={`Logo ${job.company_name || "perusahaan"}`}
+                  alt={`Logo ${decodedCompany}`}
                   width="56"
                   height="56"
                   loading="eager"
@@ -176,11 +187,11 @@ const initials = (job.company_name || "PT")
               )}
             </div>
             <div>
-              <h1>{job.title}</h1>
-              <p class="detail-company-name">{job.company_name || "Perusahaan tidak diketahui"}</p>
+              <h1>{decodedTitle}</h1>
+              <p class="detail-company-name">{decodedCompany}</p>
               <div class="job-meta-row" style="margin-top: 8px;">
-                <span class="job-badge job-badge-location">📍 {job.location || job.city || "Indonesia"}</span>
-                <span class="job-badge job-badge-type">{job.employment_type || "Penuh Waktu"}</span>
+                <span class="job-badge job-badge-location">📍 {decodedLocation}</span>
+                <span class="job-badge job-badge-type">{decodedType}</span>
                 <span class="job-badge job-badge-verified">🛡️ Sumber Resmi</span>
               </div>
             </div>
@@ -190,28 +201,28 @@ const initials = (job.company_name || "PT")
         <div class="job-specs-grid">
           <div class="job-spec-item">
             <span class="job-spec-label">Lokasi Kerja</span>
-            <span class="job-spec-value">{job.location || job.city || "Indonesia"}</span>
+            <span class="job-spec-value">{decodedLocation}</span>
           </div>
-          {job.province && (
+          {decodedProvince && (
             <div class="job-spec-item">
               <span class="job-spec-label">Provinsi</span>
-              <span class="job-spec-value">{job.province}</span>
+              <span class="job-spec-value">{decodedProvince}</span>
             </div>
           )}
           <div class="job-spec-item">
             <span class="job-spec-label">Tipe Pekerjaan</span>
-            <span class="job-spec-value">{job.employment_type || "Penuh Waktu"}</span>
+            <span class="job-spec-value">{decodedType}</span>
           </div>
-          {job.education && (
+          {decodedEducation && (
             <div class="job-spec-item">
               <span class="job-spec-label">Pendidikan</span>
-              <span class="job-spec-value">{job.education}</span>
+              <span class="job-spec-value">{decodedEducation}</span>
             </div>
           )}
-          {job.experience && (
+          {decodedExperience && (
             <div class="job-spec-item">
               <span class="job-spec-label">Pengalaman</span>
-              <span class="job-spec-value">{job.experience}</span>
+              <span class="job-spec-value">{decodedExperience}</span>
             </div>
           )}
           {salaryText && (
@@ -248,10 +259,10 @@ const initials = (job.company_name || "PT")
           </section>
         )}
 
-        {job.benefits && (
+        {decodedBenefits && (
           <section class="detail-section">
             <h2>Benefit &amp; Fasilitas</h2>
-            <p class="detail-body">{job.benefits}</p>
+            <p class="detail-body">{decodedBenefits}</p>
           </section>
         )}
 
@@ -289,7 +300,7 @@ const initials = (job.company_name || "PT")
         <div class="share-row">
           <span class="share-label">Bagikan lowongan:</span>
           <a
-            href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`Info Lowongan: ${job.title} di ${job.company_name || "Perusahaan"} ${canonicalUrl}`)}`}
+            href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`Info Lowongan: ${decodedTitle} di ${decodedCompany} ${canonicalUrl}`)}`}
             target="_blank"
             rel="noopener noreferrer"
             class="btn-share btn-share-wa"
@@ -314,9 +325,9 @@ const initials = (job.company_name || "PT")
               employment_type: string | null;
             }) => (
               <a href={getJobDetailPath(item.slug)} class="related-job-card">
-                <strong>{item.title}</strong>
-                <span>{item.company_name || "Perusahaan"}</span>
-                <small>📍 {item.location || "Indonesia"} · {item.employment_type || "Penuh Waktu"}</small>
+                <strong>{decodeHtmlEntities(item.title)}</strong>
+                <span>{decodeHtmlEntities(item.company_name || "Perusahaan")}</span>
+                <small>📍 {decodeHtmlEntities(item.location || "Indonesia")} · {decodeHtmlEntities(item.employment_type || "Penuh Waktu")}</small>
               </a>
             ))}
           </div>

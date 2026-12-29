@@ -2,10 +2,8 @@
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import SiteHeader from "../../../components/SiteHeader.astro";
 import SiteFooter from "../../../components/SiteFooter.astro";
-import { getCollection } from "astro:content";
-import { supabase } from "../../../lib/supabase";
+import { getAllMergedNews, type NewsSummary } from "../../../lib/news";
 import {
-  fetchAllSupabaseRows,
   formatJakartaDate,
   getNewsDetailPath,
   resolveNewsThumbnail,
@@ -13,51 +11,9 @@ import {
 
 export const prerender = true;
 
-interface NewsItem {
-  slug: string;
-  title: string;
-  excerpt: string | null;
-  category: string;
-  image_url: string | null;
-  image_alt: string | null;
-  source_name: string | null;
-  published_at: string | null;
-}
-
 export async function getStaticPaths() {
   const PAGE_SIZE = 12;
-
-  const rows = await fetchAllSupabaseRows<NewsItem>((from, to) =>
-    supabase
-      .from("news")
-      .select(
-        "slug,title,excerpt,category,image_url,image_alt,source_name,published_at"
-      )
-      .eq("status", "published")
-      .not("slug", "is", null)
-      .order("published_at", { ascending: false })
-      .order("slug", { ascending: true })
-      .range(from, to)
-  );
-
-  const seen = new Set<string>();
-  const uniqueNews = rows.filter((item) => {
-    const slug = (item.slug || "").trim();
-    if (!slug || seen.has(slug)) return false;
-    seen.add(slug);
-    return true;
-  });
-
-  const markdownItems = (await getCollection("news")).map((entry) => ({
-    slug: entry.data.slug || entry.id.replace(".md", ""), title: entry.data.title,
-    excerpt: entry.data.excerpt ?? null, category: entry.data.category ?? "Berita",
-    image_url: entry.data.image_url ?? null, image_alt: entry.data.image_alt ?? entry.data.title,
-    source_name: entry.data.source_name ?? null, published_at: entry.data.published_at ?? null,
-  }));
-  const markdownSlugs = new Set(markdownItems.map((item) => item.slug));
-  const combined = [...markdownItems, ...uniqueNews.filter((item) => !markdownSlugs.has(item.slug))]
-    .sort((a, b) => (Date.parse(b.published_at || "") || 0) - (Date.parse(a.published_at || "") || 0));
-  uniqueNews.splice(0, uniqueNews.length, ...combined);
+  const uniqueNews = await getAllMergedNews();
   const totalNews = uniqueNews.length;
   const totalPages = Math.max(1, Math.ceil(totalNews / PAGE_SIZE));
   const paths = [];
@@ -80,7 +36,7 @@ export async function getStaticPaths() {
 }
 
 const { articles, currentPage, totalPages, totalNews } = Astro.props as {
-  articles: NewsItem[];
+  articles: NewsSummary[];
   currentPage: number;
   totalPages: number;
   totalNews: number;
@@ -227,12 +183,20 @@ const pageDescription = `Arsip berita dunia kerja, industri, ekonomi, dan tips k
   }
 
   .news-card {
-    background: var(--card, #fff);
+    background: var(--surface, #fff);
     border: 1px solid var(--border, #e2e8f0);
-    border-radius: 14px;
+    border-radius: 16px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    box-shadow: var(--shadow-xs);
+    transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .news-card:hover {
+    border-color: #93c5fd;
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
   }
 
   .news-image-wrapper {

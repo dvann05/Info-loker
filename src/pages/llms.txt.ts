@@ -1,4 +1,6 @@
 import { supabase } from "../lib/supabase";
+import { getAllMergedNews } from "../lib/news";
+import { JOB_CATEGORIES, fetchAllActiveJobs, groupJobsByCity } from "../lib/job-taxonomies";
 import {
   SITE_URL,
   cleanMetaText,
@@ -34,9 +36,10 @@ export async function GET() {
   const todayWib = getJakartaToday();
   let latestJobs: Array<JobLlmsRow & { slug: string }> = [];
   let latestNews: Array<NewsLlmsRow & { slug: string }> = [];
+  let topCities: Array<{ slug: string; name: string; count: number }> = [];
 
   try {
-    const [jobsRes, newsRes] = await Promise.all([
+    const [jobsRes, mergedNews, allActiveJobs] = await Promise.all([
       supabase
         .from("jobs")
         .select("slug, title, company_name, location, employment_type, deadline")
@@ -48,14 +51,8 @@ export async function GET() {
         .order("published_at", { ascending: false })
         .order("slug", { ascending: true })
         .limit(25),
-      supabase
-        .from("news")
-        .select("slug, title, excerpt, category")
-        .eq("status", "published")
-        .not("slug", "is", null)
-        .order("published_at", { ascending: false })
-        .order("slug", { ascending: true })
-        .limit(15),
+      getAllMergedNews(),
+      fetchAllActiveJobs(),
     ]);
 
     if (!jobsRes.error && jobsRes.data) {
@@ -64,11 +61,16 @@ export async function GET() {
       );
     }
 
-    if (!newsRes.error && newsRes.data) {
-      latestNews = newsRes.data.filter(
-        (n): n is NewsLlmsRow & { slug: string } => Boolean(n.slug && n.slug.trim())
-      );
-    }
+    latestNews = mergedNews.slice(0, 15).map((n) => ({
+      slug: n.slug,
+      title: n.title,
+      excerpt: n.excerpt,
+      category: n.category,
+    }));
+
+    topCities = groupJobsByCity(allActiveJobs, 3)
+      .slice(0, 10)
+      .map((c) => ({ slug: c.slug, name: c.name, count: c.jobs.length }));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.warn("Gagal mengambil data dinamis untuk llms.txt, menggunakan konten inti:", message);
@@ -91,7 +93,22 @@ export async function GET() {
     `- [Daftar Lowongan Kerja](${SITE_URL}/lowongan/): Direktori lengkap lowongan kerja aktif di Indonesia dengan filter kata kunci dan lokasi (\`${SITE_URL}/lowongan/?q=kata+kunci\`).`,
     `- [Berita Dunia Kerja](${SITE_URL}/berita/): Artikel berita dunia kerja, rekrutmen BUMN, perkembangan industri, dan tips karier.`,
     `- [Panduan Anti-Penipuan](${SITE_URL}/#panduan): Panduan mengenali ciri-ciri penipuan rekrutmen dan cara melamar kerja secara aman.`,
+    "",
+    "## Kategori Lowongan Populer",
+    "",
+    ...JOB_CATEGORIES.map(
+      (cat) => `- [Lowongan ${cat.name}](${SITE_URL}/lowongan/kategori/${cat.slug}/): ${cat.shortDesc}`
+    ),
   ];
+
+  if (topCities.length > 0) {
+    lines.push("", "## Lowongan Berdasarkan Kota Populer", "");
+    for (const city of topCities) {
+      lines.push(
+        `- [Lowongan Kerja ${city.name}](${SITE_URL}/lowongan/kota/${city.slug}/): ${city.count} lowongan aktif`
+      );
+    }
+  }
 
   if (latestJobs.length > 0) {
     lines.push("", "## Lowongan Kerja Aktif Terbaru", "");

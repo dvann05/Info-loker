@@ -1,50 +1,14 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import SiteHeader from "../../components/SiteHeader.astro";
-import { getCollection } from "astro:content";
 import SiteFooter from "../../components/SiteFooter.astro";
-import { supabase } from "../../lib/supabase";
-import { formatJakartaDate, getNewsDetailPath, resolveNewsThumbnail } from "../../lib/seo";
+import { getAllMergedNews, getMarkdownNews } from "../../lib/news";
+import { formatJakartaDate, getNewsDetailPath, resolveNewsThumbnail, serializeJsonLd } from "../../lib/seo";
 
-let initialNews: Array<{
-  slug: string;
-  title: string;
-  excerpt: string | null;
-  category: string;
-  image_url: string | null;
-  image_alt: string | null;
-  source_name: string | null;
-  published_at: string | null;
-}> = [];
-let initialTotalNews = 0;
-
-try {
-  const { data, count } = await supabase
-    .from("news")
-    .select(
-      "slug,title,excerpt,category,image_url,image_alt,source_name,published_at",
-      { count: "exact" }
-    )
-    .eq("status", "published")
-    .not("slug", "is", null)
-    .order("published_at", { ascending: false })
-    .order("slug", { ascending: true })
-    .range(0, 11);
-  initialNews = (data ?? []).filter((n) => Boolean(n.slug));
-  initialTotalNews = count ?? initialNews.length;
-} catch {
-  initialNews = [];
-}
-
-const markdownNews = await getCollection("news");
-const markdownItems = markdownNews.map((entry) => ({ slug: entry.data.slug || entry.id.replace(".md", ""), title: entry.data.title, excerpt: entry.data.excerpt ?? null, category: entry.data.category ?? "Berita", image_url: entry.data.image_url ?? null, image_alt: entry.data.image_alt ?? entry.data.title, source_name: entry.data.source_name ?? null, published_at: entry.data.published_at ?? null }));
-const dbSlugs = new Set(initialNews.map((item) => item.slug));
-const markdownSlugs = new Set(markdownItems.map((item) => item.slug));
-const { data: overlapRows } = await supabase.from("news").select("slug").in("slug", markdownItems.map((item) => item.slug));
-const overlapSlugs = new Set((overlapRows ?? []).map((item) => item.slug));
-initialNews = [...markdownItems, ...initialNews.filter((item) => !markdownSlugs.has(item.slug))].sort((a, b) => (Date.parse(b.published_at || "") || 0) - (Date.parse(a.published_at || "") || 0)).slice(0, 12);
-const dbInitialCount = initialNews.filter((item) => dbSlugs.has(item.slug)).length;
-initialTotalNews += markdownItems.filter((item) => !overlapSlugs.has(item.slug)).length;
+const allMergedNews = await getAllMergedNews();
+const markdownItems = (await getMarkdownNews()).map(({ content: _c, ...meta }) => meta);
+const initialNews = allMergedNews.slice(0, 12);
+const initialTotalNews = allMergedNews.length;
 const totalNewsPages = Math.max(1, Math.ceil(initialTotalNews / 12));
 const ssrNewsPages = Array.from({ length: Math.min(totalNewsPages, 5) }, (_, idx) => idx + 1);
 const categories = Array.from(
@@ -116,8 +80,6 @@ const categories = Array.from(
           class="news-grid"
           data-ssr={initialNews.length > 0 ? "1" : "0"}
           data-total={String(initialTotalNews)}
-          data-db-initial={String(dbInitialCount)}
-          data-markdown-total={String(markdownItems.length)}
         >
           {initialNews.map((article) => {
             const thumbUrl = resolveNewsThumbnail(article.slug, article.image_url);
@@ -180,28 +142,56 @@ const categories = Array.from(
   </main>
 
   <SiteFooter />
+  <script id="local-news-data" type="application/json" set:html={serializeJsonLd(markdownItems)} />
 </BaseLayout>
 
 <script>
-  import { supabase } from "../../lib/supabase";
-  import { resolveNewsThumbnail } from "../../lib/seo";
+  import { querySupabaseRest } from "../../lib/supabase-rest";
+  import { formatJakartaDate, resolveNewsThumbnail } from "../../lib/client-utils";
+
+  interface NewsCardItem {
+    slug: string;
+    title: string;
+    excerpt: string | null;
+    category: string;
+    image_url: string | null;
+    image_alt: string | null;
+    source_name: string | null;
+    published_at: string | null;
+  }
 
   const list = document.querySelector<HTMLElement>("#news-list");
   const status = document.querySelector<HTMLElement>("#news-status");
   const searchInput = document.querySelector<HTMLInputElement>("#news-search-input");
+  const paginationNav = document.querySelector<HTMLElement>(".news-section .pagination");
   const categoryButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>(".quick-filters .filter-pill")
   );
+  const localNewsEl = document.querySelector<HTMLScriptElement>("#local-news-data");
+  const localNews: NewsCardItem[] = (() => {
+    try {
+      return localNewsEl?.textContent ? JSON.parse(localNewsEl.textContent) : [];
+    } catch {
+      return [];
+    }
+  })();
+  const localSlugs = new Set(localNews.map((item) => item.slug));
+  const initialSsrHtml = list?.innerHTML ?? "";
+  const initialStatusText = status?.textContent ?? "";
+
   let selectedCategory = "";
 
   const PAGE_SIZE = 12;
   const hasSsr = list?.dataset.ssr === "1";
-  let currentPage = hasSsr ? Math.ceil(Number(list?.dataset.dbInitial || "0") / PAGE_SIZE) : 0;
   let totalNews = Number(list?.dataset.total || "0");
   let isLoading = false;
   let searchTerm = "";
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
   let requestVersion = 0;
+
+  function escapeLike(value: string) {
+    return value.replace(/[\\%_]/g, "\\$&");
+  }
 
   function applyCategoryFilter() {
     const cards = Array.from(list?.querySelectorAll<HTMLElement>(".news-card") ?? []);
@@ -229,7 +219,9 @@ const categories = Array.from(
         const cards = Array.from(list?.querySelectorAll<HTMLElement>(".news-card") ?? []);
         for (const card of cards) card.hidden = false;
         if (status) {
-          status.textContent = `Menampilkan ${cards.length} dari ${totalNews || cards.length} berita`;
+          status.textContent = searchTerm
+            ? `Menampilkan ${cards.length} hasil untuk "${searchTerm}"`
+            : `Menampilkan ${cards.length} dari ${totalNews || cards.length} berita`;
         }
       }
     });
@@ -242,39 +234,7 @@ const categories = Array.from(
     return el;
   }
 
-  function validUrl(value: string | null) {
-    if (!value) return null;
-    if (value.startsWith("/")) return value;
-    try {
-      const url = new URL(value);
-      if (url.protocol === "https:" || url.protocol === "http:") return url.href;
-    } catch {
-      return null;
-    }
-    return null;
-  }
-
-  function formatDate(value: string | null) {
-    if (!value) return "Tanggal tidak tersedia";
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "Tanggal tidak tersedia";
-    return new Intl.DateTimeFormat("id-ID", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(date);
-  }
-
-  function buildNewsCard(article: {
-    slug: string;
-    title: string;
-    excerpt: string | null;
-    category: string;
-    image_url: string | null;
-    image_alt: string | null;
-    source_name: string | null;
-    published_at: string | null;
-  }) {
+  function buildNewsCard(article: NewsCardItem) {
     const card = createEl("article", "news-card");
     card.dataset.category = article.category;
     const imageUrl = resolveNewsThumbnail(article.slug, article.image_url);
@@ -309,7 +269,7 @@ const categories = Array.from(
     title.appendChild(titleLink);
     body.appendChild(title);
 
-    const time = createEl("time", "news-date", formatDate(article.published_at));
+    const time = createEl("time", "news-date", formatJakartaDate(article.published_at));
     if (article.published_at) time.setAttribute("datetime", article.published_at);
     body.appendChild(time);
 
@@ -321,63 +281,76 @@ const categories = Array.from(
   }
 
   async function loadNews() {
-    if (!list || !status || isLoading) return;
+    if (!list || !status) return;
 
-    isLoading = true;
-    const thisRequest = requestVersion;
-
-    if (currentPage === 0) {
-      status.textContent = "Memuat berita...";
+    if (!searchTerm && hasSsr && initialSsrHtml) {
+      list.innerHTML = initialSsrHtml;
+      status.textContent = initialStatusText;
+      if (paginationNav) paginationNav.hidden = false;
+      if (selectedCategory) applyCategoryFilter();
+      return;
     }
 
-    try {
-      const from = currentPage * PAGE_SIZE;
-      const to = from + PAGE_SIZE - 1;
+    if (isLoading) return;
+    isLoading = true;
+    const thisRequest = requestVersion;
+    status.textContent = "Mencari berita...";
+    if (paginationNav) paginationNav.hidden = Boolean(searchTerm);
 
-      let query = supabase
-        .from("news")
-        .select(
-          "slug,title,excerpt,category,image_url,image_alt,source_name,published_at",
-          { count: "exact" }
-        )
-        .eq("status", "published")
-        .not("slug", "is", null)
-        .order("published_at", { ascending: false })
-        .range(from, to);
+    try {
+      const normalizedQuery = searchTerm.toLowerCase();
+      const matchedLocal = searchTerm
+        ? localNews.filter(
+            (item) =>
+              item.title.toLowerCase().includes(normalizedQuery) ||
+              (item.excerpt || "").toLowerCase().includes(normalizedQuery) ||
+              item.category.toLowerCase().includes(normalizedQuery)
+          )
+        : localNews;
+
+      const params = new URLSearchParams();
+      params.set(
+        "select",
+        "slug,title,excerpt,category,image_url,image_alt,source_name,published_at"
+      );
+      params.set("status", "eq.published");
+      params.set("slug", "not.is.null");
+      params.set("order", "published_at.desc");
 
       if (searchTerm) {
-        query = query.ilike("title", `%${searchTerm}%`);
+        const term = escapeLike(searchTerm).replace(/"/g, '\\"');
+        params.set("or", `(title.ilike."*${term}*",excerpt.ilike."*${term}*")`);
       }
 
-      const { data, error, count } = await query;
+      const { data, error } = await querySupabaseRest<NewsCardItem>("news", params, {
+        range: [0, PAGE_SIZE - 1],
+      });
 
       if (thisRequest !== requestVersion) return;
       if (error) throw error;
 
-      totalNews = count ?? 0;
+      const dbRows = ((data ?? []) as NewsCardItem[]).filter(
+        (item) => item.slug && !localSlugs.has(item.slug)
+      );
+      const merged = [...matchedLocal, ...dbRows]
+        .sort((a, b) => (Date.parse(b.published_at || "") || 0) - (Date.parse(a.published_at || "") || 0))
+        .slice(0, PAGE_SIZE);
 
-      if (!data || data.length === 0) {
-        if (currentPage === 0) {
-          list.replaceChildren();
-          status.textContent = "Belum ada berita yang sesuai.";
-        }
+      if (merged.length === 0) {
+        list.replaceChildren();
+        status.textContent = "Belum ada berita yang sesuai.";
         return;
       }
 
       const frag = document.createDocumentFragment();
-      for (const article of data) {
+      for (const article of merged) {
         frag.appendChild(buildNewsCard(article));
       }
 
-      if (currentPage === 0) {
-        list.replaceChildren(frag);
-      } else {
-        list.appendChild(frag);
-      }
-
-      const displayedNews = Math.min((currentPage + 1) * PAGE_SIZE, totalNews);
-      status.textContent = `Menampilkan ${displayedNews} dari ${totalNews} berita`;
-      currentPage++;
+      list.replaceChildren(frag);
+      status.textContent = searchTerm
+        ? `Menampilkan ${merged.length} hasil untuk "${searchTerm}"`
+        : `Menampilkan ${merged.length} berita terbaru`;
       if (selectedCategory) applyCategoryFilter();
     } catch (error) {
       if (thisRequest !== requestVersion) return;
@@ -392,8 +365,6 @@ const categories = Array.from(
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       searchTerm = searchInput.value.trim();
-      currentPage = 0;
-      totalNews = 0;
       requestVersion++;
       void loadNews();
     }, 350);

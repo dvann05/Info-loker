@@ -36,13 +36,14 @@ import SiteFooter from "../../components/SiteFooter.astro";
   <SiteFooter />
 
   <script>
-    import { supabase } from "../../lib/supabase";
+    import { querySupabaseRest } from "../../lib/supabase-rest";
     import {
       SITE_URL,
+      decodeHtmlEntities,
       formatJakartaDate,
       getJakartaToday,
       getJobDetailPath,
-    } from "../../lib/seo";
+    } from "../../lib/client-utils";
 
     const status = document.querySelector<HTMLParagraphElement>("#status");
     const detail = document.querySelector<HTMLDivElement>("#job-detail");
@@ -74,15 +75,20 @@ import SiteFooter from "../../components/SiteFooter.astro";
       status.textContent = "Memuat detail lowongan...";
       detail.replaceChildren();
 
-      const { data: job, error } = await supabase
-        .from("jobs")
-        .select("slug,title,company_name,company_logo,location,province,city,employment_type,education,experience,salary_min,salary_max,description,requirements,benefits,source_url,apply_url,published_at,deadline")
-        .eq("slug", slug)
-        .eq("status", "published")
-        .not("published_at", "is", null)
-        .not("deadline", "is", null)
-        .gte("deadline", todayWib)
-        .maybeSingle();
+      const detailParams = new URLSearchParams();
+      detailParams.set(
+        "select",
+        "slug,title,company_name,company_logo,location,province,city,employment_type,education,experience,salary_min,salary_max,description,requirements,benefits,source_url,apply_url,published_at,deadline"
+      );
+      detailParams.set("slug", `eq.${slug}`);
+      detailParams.set("status", "eq.published");
+      detailParams.set("published_at", "not.is.null");
+      detailParams.append("deadline", "not.is.null");
+      detailParams.append("deadline", `gte.${todayWib}`);
+      detailParams.set("limit", "1");
+
+      const { data: rows, error } = await querySupabaseRest<any>("jobs", detailParams);
+      const job = rows?.[0] ?? null;
 
       detail.replaceChildren();
 
@@ -93,14 +99,16 @@ import SiteFooter from "../../components/SiteFooter.astro";
 
       status.textContent = "";
 
-      const comp = job.company_name ? ` di ${job.company_name}` : "";
-      document.title = `${job.title}${comp} — Info Loker Kita`;
+      const decodedTitle = decodeHtmlEntities(job.title).replace(/\s+/g, " ").trim();
+      const decodedCompany = decodeHtmlEntities(job.company_name || "Perusahaan tidak diketahui").replace(/\s+/g, " ").trim();
+      const comp = job.company_name ? ` di ${decodedCompany}` : "";
+      document.title = `${decodedTitle}${comp} — Info Loker Kita`;
 
       const headerBox = document.createElement("div");
       headerBox.className = "job-detail-header";
 
       const title = document.createElement("h1");
-      title.textContent = job.title;
+      title.textContent = decodedTitle;
       title.style.margin = "0 0 14px";
       title.style.fontSize = "clamp(24px, 4vw, 32px)";
 
@@ -110,7 +118,7 @@ import SiteFooter from "../../components/SiteFooter.astro";
       const logo = document.createElement("div");
       logo.className = "company-logo";
 
-      const initials = (job.company_name || "PT")
+      const initials = (decodedCompany || "PT")
         .split(/\s+/)
         .filter(Boolean)
         .slice(0, 2)
@@ -120,7 +128,7 @@ import SiteFooter from "../../components/SiteFooter.astro";
 
       if (job.company_logo) {
         const image = document.createElement("img");
-        image.alt = `Logo ${job.company_name}`;
+        image.alt = `Logo ${decodedCompany}`;
         image.width = 44;
         image.height = 44;
         image.loading = "lazy";
@@ -130,7 +138,7 @@ import SiteFooter from "../../components/SiteFooter.astro";
         image.addEventListener("error", () => {
           logo.replaceChildren();
           logo.textContent = initials;
-          logo.setAttribute("aria-label", `Inisial perusahaan ${job.company_name}`);
+          logo.setAttribute("aria-label", `Inisial perusahaan ${decodedCompany}`);
         }, { once: true });
         logo.append(image);
       } else {
@@ -138,7 +146,7 @@ import SiteFooter from "../../components/SiteFooter.astro";
       }
 
       const companyName = document.createElement("h2");
-      companyName.textContent = job.company_name || "Perusahaan tidak diketahui";
+      companyName.textContent = decodedCompany;
       companyName.style.margin = "0";
       companyName.style.fontSize = "17px";
 
@@ -165,10 +173,10 @@ import SiteFooter from "../../components/SiteFooter.astro";
         specsGrid.append(item);
       }
 
-      addSpec("Lokasi", `📍 ${job.location}`);
-      if (job.employment_type) addSpec("Jenis Pekerjaan", `💼 ${job.employment_type}`);
-      if (job.education) addSpec("Pendidikan", `🎓 ${job.education}`);
-      if (job.experience) addSpec("Pengalaman", `⏱ ${job.experience}`);
+      addSpec("Lokasi", `📍 ${decodeHtmlEntities(job.location || "Indonesia")}`);
+      if (job.employment_type) addSpec("Jenis Pekerjaan", `💼 ${decodeHtmlEntities(job.employment_type)}`);
+      if (job.education) addSpec("Pendidikan", `🎓 ${decodeHtmlEntities(job.education)}`);
+      if (job.experience) addSpec("Pengalaman", `⏱ ${decodeHtmlEntities(job.experience)}`);
 
       if (job.salary_min != null || job.salary_max != null) {
         const min = job.salary_min != null ? `Rp${Number(job.salary_min).toLocaleString("id-ID")}` : "";
@@ -183,22 +191,22 @@ import SiteFooter from "../../components/SiteFooter.astro";
       detail.append(specsGrid);
 
       addText(detail, "h2", "Deskripsi Pekerjaan");
-      const description = addText(detail, "p", job.description || "Informasi deskripsi belum tersedia.");
+      const description = addText(detail, "p", "");
       description.className = "job-description";
-      description.textContent = (job.description || "").replaceAll("\\n", "\n");
+      description.textContent = decodeHtmlEntities(job.description || "Informasi deskripsi belum tersedia.").replaceAll("\\n", "\n");
 
       if (job.requirements?.length) {
         addText(detail, "h2", "Persyaratan");
         const list = document.createElement("ul");
         for (const requirement of job.requirements) {
-          addText(list, "li", requirement);
+          addText(list, "li", decodeHtmlEntities(requirement));
         }
         detail.append(list);
       }
 
       if (job.benefits) {
         addText(detail, "h2", "Benefit");
-        addText(detail, "p", job.benefits);
+        addText(detail, "p", decodeHtmlEntities(job.benefits));
       }
 
       const actions = document.createElement("div");
@@ -208,19 +216,21 @@ import SiteFooter from "../../components/SiteFooter.astro";
         const apply = document.createElement("a");
         apply.href = job.apply_url;
         apply.target = "_blank";
-        apply.rel = "noopener noreferrer";
+        apply.rel = "nofollow noopener noreferrer";
         apply.className = "btn btn-primary";
         apply.textContent = "Lamar Sekarang ↗";
         actions.append(apply);
       }
 
-      const source = document.createElement("a");
-      source.href = job.source_url;
-      source.target = "_blank";
-      source.rel = "noopener noreferrer";
-      source.className = "btn btn-secondary";
-      source.textContent = "Buka Sumber Resmi ↗";
-      actions.append(source);
+      if (job.source_url) {
+        const source = document.createElement("a");
+        source.href = job.source_url;
+        source.target = "_blank";
+        source.rel = "nofollow noopener noreferrer";
+        source.className = "btn btn-secondary";
+        source.textContent = "Buka Sumber Resmi ↗";
+        actions.append(source);
+      }
 
       const shareBtn = document.createElement("button");
       shareBtn.type = "button";
@@ -248,37 +258,45 @@ import SiteFooter from "../../components/SiteFooter.astro";
       const subtitle = document.querySelector<HTMLParagraphElement>("#similar-jobs-subtitle");
       if (!section || !list) return;
 
-      let query = supabase
-        .from("jobs")
-        .select("id,slug,title,company_name,company_logo,location,province,city,employment_type,description,published_at")
-        .eq("status", "published")
-        .neq("slug", currentSlug)
-        .not("deadline", "is", null)
-        .gte("deadline", todayWib);
+      const simParams = new URLSearchParams();
+      simParams.set(
+        "select",
+        "id,slug,title,company_name,company_logo,location,province,city,employment_type,description,published_at"
+      );
+      simParams.set("status", "eq.published");
+      simParams.set("slug", `neq.${currentSlug}`);
+      simParams.append("deadline", "not.is.null");
+      simParams.append("deadline", `gte.${todayWib}`);
+      simParams.set("order", "published_at.desc");
+      simParams.set("limit", "3");
 
       if (currentJob.city) {
-        query = query.ilike("city", `%${currentJob.city}%`);
+        simParams.set("city", `ilike.*${currentJob.city}*`);
       } else if (currentJob.province) {
-        query = query.ilike("province", `%${currentJob.province}%`);
+        simParams.set("province", `ilike.*${currentJob.province}*`);
       }
 
-      const { data } = await query
-        .order("published_at", { ascending: false })
-        .limit(3);
+      const { data } = await querySupabaseRest<any>("jobs", simParams);
 
       let items = data || [];
 
       if (items.length < 3) {
-        const excludeSlugs = [currentSlug, ...items.map((i: any) => i.slug)];
-        const { data: latest } = await supabase
-          .from("jobs")
-          .select("id,slug,title,company_name,company_logo,location,province,city,employment_type,description,published_at")
-          .eq("status", "published")
-          .not("slug", "in", `(${excludeSlugs.join(",")})`)
-          .not("deadline", "is", null)
-          .gte("deadline", todayWib)
-          .order("published_at", { ascending: false })
-          .limit(3 - items.length);
+        const excludeSlugs = [currentSlug, ...items.map((i: any) => i.slug)]
+          .filter(Boolean)
+          .map((s) => `"${String(s).replace(/"/g, '\\"')}"`);
+        const latestParams = new URLSearchParams();
+        latestParams.set(
+          "select",
+          "id,slug,title,company_name,company_logo,location,province,city,employment_type,description,published_at"
+        );
+        latestParams.set("status", "eq.published");
+        latestParams.set("slug", `not.in.(${excludeSlugs.join(",")})`);
+        latestParams.append("deadline", "not.is.null");
+        latestParams.append("deadline", `gte.${todayWib}`);
+        latestParams.set("order", "published_at.desc");
+        latestParams.set("limit", String(3 - items.length));
+
+        const { data: latest } = await querySupabaseRest<any>("jobs", latestParams);
 
         if (latest && latest.length > 0) {
           items = [...items, ...latest];
@@ -327,23 +345,24 @@ import SiteFooter from "../../components/SiteFooter.astro";
           logo.textContent = initials;
         }
 
+        const simCompany = decodeHtmlEntities(simJob.company_name || "Perusahaan tidak diketahui");
         const compName = document.createElement("span");
-        compName.textContent = simJob.company_name || "Perusahaan tidak diketahui";
+        compName.textContent = simCompany;
         company.append(logo, compName);
 
         const title = document.createElement("h3");
-        title.textContent = simJob.title;
+        title.textContent = decodeHtmlEntities(simJob.title);
 
         const metaRow = document.createElement("div");
         metaRow.className = "job-meta-row";
 
         const locBadge = document.createElement("span");
         locBadge.className = "job-badge job-badge-location";
-        locBadge.textContent = `📍 ${simJob.location}`;
+        locBadge.textContent = `📍 ${decodeHtmlEntities(simJob.location || "Indonesia")}`;
 
         const typeBadge = document.createElement("span");
         typeBadge.className = "job-badge job-badge-type";
-        typeBadge.textContent = simJob.employment_type || "Penuh Waktu";
+        typeBadge.textContent = decodeHtmlEntities(simJob.employment_type || "Penuh Waktu");
 
         metaRow.append(locBadge, typeBadge);
 

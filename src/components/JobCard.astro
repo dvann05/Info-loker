@@ -1,5 +1,5 @@
 ---
-import { formatJakartaDate, getJobDetailPath } from "../lib/seo";
+import { decodeHtmlEntities, formatJakartaDate, getJobDetailPath } from "../lib/seo";
 
 interface Props {
   job: {
@@ -20,12 +20,16 @@ interface Props {
 
 const { job, headingTag = "h2", showApplyButton = false } = Astro.props;
 
-const cleanDesc = (job.description || "")
+const decodedTitle = decodeHtmlEntities(job.title).replace(/\s+/g, " ").trim();
+const decodedCompany = decodeHtmlEntities(job.company_name || "Perusahaan tidak diketahui").replace(/\s+/g, " ").trim();
+const decodedLocation = decodeHtmlEntities(job.location || "Indonesia").replace(/\s+/g, " ").trim();
+const decodedType = decodeHtmlEntities(job.employment_type || "Penuh Waktu").replace(/\s+/g, " ").trim();
+const cleanDesc = decodeHtmlEntities(job.description || "")
   .replace(/\\n/g, "\n")
   .replace(/\n{3,}/g, "\n\n")
   .trim();
 const snippet = cleanDesc.length > 135 ? `${cleanDesc.slice(0, 135).trimEnd()}…` : cleanDesc;
-const initials = (job.company_name || "PT")
+const initials = (decodedCompany || "PT")
   .split(/\s+/)
   .filter(Boolean)
   .slice(0, 2)
@@ -41,7 +45,7 @@ const detailPath = getJobDetailPath(job.slug);
       {job.company_logo ? (
         <img
           src={job.company_logo}
-          alt={`Logo ${job.company_name || "perusahaan"}`}
+          alt={`Logo ${decodedCompany}`}
           width="42"
           height="42"
           loading="lazy"
@@ -54,7 +58,7 @@ const detailPath = getJobDetailPath(job.slug);
       )}
     </div>
     <div class="job-company-text">
-      <span class="job-company-name">{job.company_name || "Perusahaan tidak diketahui"}</span>
+      <span class="job-company-name">{decodedCompany}</span>
       {job.published_at && (
         <time class="job-company-date" datetime={job.published_at}>
           {formatJakartaDate(job.published_at, { day: "numeric", month: "short", year: "numeric" })}
@@ -64,31 +68,21 @@ const detailPath = getJobDetailPath(job.slug);
   </div>
 
   {headingTag === "h3" ? (
-    <h3><a href={detailPath}>{job.title}</a></h3>
+    <h3><a href={detailPath}>{decodedTitle}</a></h3>
   ) : (
-    <h2><a href={detailPath}>{job.title}</a></h2>
+    <h2><a href={detailPath}>{decodedTitle}</a></h2>
   )}
 
   <div class="job-meta-row">
-    <span class="job-badge job-badge-location">📍 {job.location || "Indonesia"}</span>
-    <span class="job-badge job-badge-type">{job.employment_type || "Penuh Waktu"}</span>
+    <span class="job-badge job-badge-location">📍 {decodedLocation}</span>
+    <span class="job-badge job-badge-type">{decodedType}</span>
   </div>
 
   {snippet && <p class="job-description">{snippet}</p>}
 
   <div class="job-card-actions">
     <a href={detailPath} class="job-source">Lihat detail →</a>
-    {job.source_url && !showApplyButton && (
-      <a
-        href={job.source_url}
-        target="_blank"
-        rel="nofollow noopener noreferrer"
-        class="job-source job-source-muted"
-      >
-        Sumber ↗
-      </a>
-    )}
-    {showApplyButton && job.apply_url && (
+    {showApplyButton && job.apply_url ? (
       <a
         href={job.apply_url}
         target="_blank"
@@ -97,6 +91,15 @@ const detailPath = getJobDetailPath(job.slug);
       >
         Lamar ↗
       </a>
-    )}
+    ) : job.source_url ? (
+      <a
+        href={job.source_url}
+        target="_blank"
+        rel="nofollow noopener noreferrer"
+        class="job-source job-source-muted"
+      >
+        Sumber ↗
+      </a>
+    ) : null}
   </div>
 </article>

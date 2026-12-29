@@ -161,8 +161,8 @@ const quickCategories = [
   <SiteFooter />
 
   <script>
-    import { supabase } from "../../lib/supabase";
-    import { formatJakartaDate, getJakartaToday, getJobDetailPath } from "../../lib/seo";
+    import { querySupabaseRest } from "../../lib/supabase-rest";
+    import { decodeHtmlEntities, formatJakartaDate, getJakartaToday, getJobDetailPath } from "../../lib/client-utils";
     import { setupLocationFilters } from "../../scripts/location-filter";
 
     type Job = {
@@ -314,6 +314,11 @@ const quickCategories = [
       const frag = document.createDocumentFragment();
 
       for (const job of items) {
+        const decodedTitle = decodeHtmlEntities(job.title).replace(/\s+/g, " ").trim();
+        const decodedCompany = decodeHtmlEntities(job.company_name || "Perusahaan tidak diketahui").replace(/\s+/g, " ").trim();
+        const decodedLocation = decodeHtmlEntities(job.location || "Indonesia").replace(/\s+/g, " ").trim();
+        const decodedType = decodeHtmlEntities(job.employment_type || "Penuh Waktu").replace(/\s+/g, " ").trim();
+
         const card = document.createElement("article");
         card.className = "job-card";
 
@@ -323,7 +328,7 @@ const quickCategories = [
         const logo = document.createElement("div");
         logo.className = "company-logo";
 
-        const initials = (job.company_name || "PT")
+        const initials = (decodedCompany || "PT")
           .split(/\s+/)
           .filter(Boolean)
           .slice(0, 2)
@@ -333,7 +338,7 @@ const quickCategories = [
 
         if (job.company_logo) {
           const image = document.createElement("img");
-          image.alt = `Logo ${job.company_name}`;
+          image.alt = `Logo ${decodedCompany}`;
           image.width = 42;
           image.height = 42;
           image.loading = "lazy";
@@ -353,7 +358,7 @@ const quickCategories = [
 
         const companyName = document.createElement("span");
         companyName.className = "job-company-name";
-        companyName.textContent = job.company_name || "Perusahaan tidak diketahui";
+        companyName.textContent = decodedCompany;
         companyText.append(companyName);
 
         if (job.published_at) {
@@ -369,7 +374,7 @@ const quickCategories = [
         const title = document.createElement("h2");
         const titleLink = document.createElement("a");
         titleLink.href = getJobDetailPath(job.slug);
-        titleLink.textContent = job.title;
+        titleLink.textContent = decodedTitle;
         title.append(titleLink);
 
         const metaRow = document.createElement("div");
@@ -377,15 +382,15 @@ const quickCategories = [
 
         const locBadge = document.createElement("span");
         locBadge.className = "job-badge job-badge-location";
-        locBadge.textContent = `📍 ${job.location || "Indonesia"}`;
+        locBadge.textContent = `📍 ${decodedLocation}`;
 
         const typeBadge = document.createElement("span");
         typeBadge.className = "job-badge job-badge-type";
-        typeBadge.textContent = job.employment_type || "Penuh Waktu";
+        typeBadge.textContent = decodedType;
 
         metaRow.append(locBadge, typeBadge);
 
-        const cleanDescription = (job.description || "")
+        const cleanDescription = decodeHtmlEntities(job.description || "")
           .replace(/\\n/g, "\n")
           .replace(/\n{3,}/g, "\n\n")
           .trim();
@@ -441,34 +446,36 @@ const quickCategories = [
       const city = (cityInput?.value || "").trim() || initialCity;
       const district = (districtInput?.value || "").trim() || initialDistrict;
 
-      let query = supabase
-        .from("jobs")
-        .select(
-          "slug,title,company_name,company_logo,location,province,city,district,employment_type,description,source_url,apply_url,published_at,deadline",
-          { count: "exact" }
-        )
-        .eq("status", "published")
-        .not("slug", "is", null)
-        .not("published_at", "is", null)
-        .not("deadline", "is", null)
-        .gte("deadline", todayWib)
-        .order("published_at", { ascending: false })
-        .order("slug", { ascending: true });
+      const params = new URLSearchParams();
+      params.set(
+        "select",
+        "slug,title,company_name,company_logo,location,province,city,district,employment_type,description,source_url,apply_url,published_at,deadline"
+      );
+      params.set("status", "eq.published");
+      params.set("slug", "not.is.null");
+      params.set("published_at", "not.is.null");
+      params.append("deadline", "not.is.null");
+      params.append("deadline", `gte.${todayWib}`);
+      params.set("order", "published_at.desc,slug.asc");
 
       if (keyword) {
         const term = escapeLike(keyword).replace(/"/g, '\\"');
-        query = query.or(
-          `title.ilike."%${term}%",company_name.ilike."%${term}%",location.ilike."%${term}%",description.ilike."%${term}%"`
+        params.set(
+          "or",
+          `(title.ilike."*${term}*",company_name.ilike."*${term}*",location.ilike."*${term}*",description.ilike."*${term}*")`
         );
       }
-      if (province) query = query.ilike("province", province);
-      if (city) query = query.ilike("location", `%${escapeLike(city)}%`);
-      if (district) query = query.ilike("district", district);
+      if (province) params.set("province", `ilike.${province}`);
+      if (city) params.set("location", `ilike.*${escapeLike(city)}*`);
+      if (district) params.set("district", `ilike.${district}`);
 
       const from = (currentPage - 1) * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
 
-      const { data, error, count } = await query.range(from, to);
+      const { data, error, count } = await querySupabaseRest<Job>("jobs", params, {
+        count: true,
+        range: [from, to],
+      });
 
       if (error) {
         console.error("Gagal memuat lowongan:", error);

@@ -1,0 +1,172 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import SiteHeader from "../../../components/SiteHeader.astro";
+import SiteFooter from "../../../components/SiteFooter.astro";
+import JobCard from "../../../components/JobCard.astro";
+import {
+  fetchAllActiveJobs,
+  groupJobsByCity,
+  type ActiveJobRow,
+  type CityBucket,
+} from "../../../lib/job-taxonomies";
+import {
+  SITE_URL,
+  buildBreadcrumbJsonLd,
+  buildItemListJsonLd,
+  getJobDetailPath,
+  serializeJsonLd,
+} from "../../../lib/seo";
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const allJobs = await fetchAllActiveJobs();
+  const cityBuckets = groupJobsByCity(allJobs, 3);
+  const topCities = cityBuckets.slice(0, 12).map((c) => ({
+    slug: c.slug,
+    name: c.name,
+    count: c.jobs.length,
+  }));
+
+  return cityBuckets.map((bucket) => ({
+    params: { kota: bucket.slug },
+    props: {
+      cityName: bucket.name,
+      province: bucket.province,
+      jobs: bucket.jobs.slice(0, 36),
+      totalJobs: bucket.jobs.length,
+      topCities,
+    },
+  }));
+}
+
+const { cityName, province, jobs, totalJobs, topCities } = Astro.props as {
+  cityName: string;
+  province: string | null;
+  jobs: ActiveJobRow[];
+  totalJobs: number;
+  topCities: Array<{ slug: string; name: string; count: number }>;
+};
+
+const { kota } = Astro.params;
+const canonicalPath = `/lowongan/kota/${kota}/`;
+const locationLabel = province ? `${cityName}, ${province}` : cityName;
+const pageTitle = `Lowongan Kerja ${cityName} Terbaru | Info Loker Kita`;
+const pageDescription = `Daftar ${totalJobs} lowongan kerja terbaru di ${locationLabel}. Cek posisi, persyaratan, dan tautan pendaftaran resmi bebas biaya di Info Loker Kita.`;
+
+const breadcrumbSchema = buildBreadcrumbJsonLd([
+  { name: "Beranda", url: "/" },
+  { name: "Lowongan Kerja", url: "/lowongan/" },
+  { name: `Kota ${cityName}`, url: canonicalPath },
+]);
+const itemListSchema =
+  jobs.length > 0
+    ? buildItemListJsonLd(
+        `Lowongan Kerja ${cityName} Terbaru`,
+        jobs.map((job) => ({
+          name: job.title,
+          url: getJobDetailPath(job.slug),
+        }))
+      )
+    : null;
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonical={`${SITE_URL}${canonicalPath}`}
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={serializeJsonLd(breadcrumbSchema)} />
+    {itemListSchema && (
+      <script type="application/ld+json" set:html={serializeJsonLd(itemListSchema)} />
+    )}
+  </Fragment>
+
+  <SiteHeader active="lowongan" />
+
+  <main class="section">
+    <div class="container">
+      <nav class="taxonomy-breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Beranda</a>
+        <span aria-hidden="true">/</span>
+        <a href="/lowongan/">Lowongan</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{cityName}</span>
+      </nav>
+
+      <div class="section-heading">
+        <div>
+          <h1>📍 Lowongan Kerja {cityName} Terbaru</h1>
+          <p>
+            Menampilkan {jobs.length} dari {totalJobs} lowongan kerja aktif di {locationLabel} dari sumber rekrutmen resmi.
+          </p>
+        </div>
+        <a href={`/lowongan/?q=${encodeURIComponent(cityName)}`} class="section-link">
+          Cari posisi spesifik di {cityName} →
+        </a>
+      </div>
+
+      {topCities.length > 1 && (
+        <div class="quick-filters" aria-label="Kota populer lainnya">
+          <span class="quick-filter-label">Kota Populer:</span>
+          {topCities.map((c) => (
+            <a
+              href={`/lowongan/kota/${c.slug}/`}
+              class={`filter-pill${c.slug === kota ? " is-active" : ""}`}
+              aria-current={c.slug === kota ? "page" : undefined}
+            >
+              {c.name} ({c.count})
+            </a>
+          ))}
+        </div>
+      )}
+
+      <div id="job-list" class="job-grid" style="margin-top: 18px;">
+        {jobs.map((job) => (
+          <JobCard job={job} headingTag="h2" showApplyButton={true} />
+        ))}
+      </div>
+
+      <p class="back-home">
+        <a href="/lowongan/">← Kembali ke semua lowongan kerja</a>
+      </p>
+    </div>
+  </main>
+
+  <SiteFooter />
+
+  <script>
+    document.querySelector("#job-list")?.addEventListener(
+      "error",
+      (e) => {
+        const img = e.target;
+        if (img instanceof HTMLImageElement && img.dataset.initials) {
+          img.replaceWith(document.createTextNode(img.dataset.initials));
+        }
+      },
+      true
+    );
+  </script>
+</BaseLayout>
+
+<style>
+  .taxonomy-breadcrumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-size: 13.5px;
+    color: var(--muted, #5b6b82);
+  }
+
+  .taxonomy-breadcrumbs a {
+    color: var(--primary, #0b6bcb);
+    font-weight: 600;
+  }
+
+  .taxonomy-breadcrumbs a:hover {
+    text-decoration: underline;
+  }
+</style>

@@ -1,0 +1,90 @@
+export const SITE_URL = "https://infolokerkita.web.id";
+export const JAKARTA_TIME_ZONE = "Asia/Jakarta";
+
+export function getJakartaToday(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: JAKARTA_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+export function formatJakartaDate(
+  value: string | null | undefined,
+  options: Intl.DateTimeFormatOptions = {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }
+): string {
+  if (!value) return "Tanggal tidak tersedia";
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? `${value}T00:00:00+07:00`
+    : value;
+  const parsed = new Date(normalized);
+  if (Number.isNaN(parsed.getTime())) return "Tanggal tidak tersedia";
+  return new Intl.DateTimeFormat("id-ID", {
+    ...options,
+    timeZone: JAKARTA_TIME_ZONE,
+  }).format(parsed);
+}
+
+export function decodeHtmlEntities(value: string | null | undefined): string {
+  let text = value || "";
+  if (!text) return "";
+  for (let pass = 0; pass < 3; pass++) {
+    const next = text
+      .replace(/&amp;/gi, "&")
+      .replace(/&#0*39;|&apos;/gi, "'")
+      .replace(/&quot;|&#0*34;/gi, '"')
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&nbsp;/gi, " ");
+    if (next === text) break;
+    text = next;
+  }
+  return text;
+}
+
+export function getJobDetailPath(slug: string): string {
+  return `/lowongan/${encodeURIComponent(slug)}/`;
+}
+
+export function getNewsDetailPath(slug: string): string {
+  return `/berita/${encodeURIComponent(slug)}/`;
+}
+
+const LOCAL_THUMBNAIL_OVERRIDES: Record<string, string> = {
+  "target-pph-21-2027-naik-1054-pajak-gaji-pekerja": "/images/berita/target-pph-21-2027-naik-1054-pajak-gaji-pekerja.svg",
+  "pajak-komisi-affiliate-tiktok-2027-klarifikasi-djp-pph-22": "/images/berita/pajak-komisi-affiliate-tiktok-2027-klarifikasi-djp-pph-22.svg",
+  "ptkp-2027-batas-penghasilan-tidak-kena-pajak-rp45-juta": "/images/berita/ptkp-2027-batas-penghasilan-tidak-kena-pajak-rp45-juta.svg",
+  "target-pajak-korporasi-2027-turun-rp25-triliun-pph-badan": "/images/berita/target-pajak-korporasi-2027-turun-rp25-triliun-pph-badan.svg",
+  "pajak-digital-ppn-pmse-2026-penerimaan-netflix-1179-triliun": "/images/berita/pajak-digital-ppn-pmse-2026-penerimaan-netflix-1179-triliun.svg",
+  "jadwal-layanan-aplikasi-djp-libur-natal-tahun-baru-2026": "/images/berita/jadwal-layanan-aplikasi-djp-libur-natal-tahun-baru-2026.svg",
+  "klarifikasi-email-tagihan-pajak-mahfud-md-bukan-surat-resmi-djp": "/images/berita/klarifikasi-email-tagihan-pajak-mahfud-md-bukan-surat-resmi-djp.svg",
+  "job-fair-sidoarjo-2026-4246-lowongan-kerja-pendaftaran-5-november": "/images/berita/job-fair-sidoarjo-2026-4246-lowongan-kerja-pendaftaran-5-november.svg",
+  "hi-tech-ink-indonesia-buka-operator-produksi-cikarang-november-2026": "/images/berita/hi-tech-ink-indonesia-buka-operator-produksi-cikarang-november-2026.svg",
+};
+
+export function resolveNewsThumbnail(
+  slug: string | null | undefined,
+  imageUrl: string | null | undefined
+): string | null {
+  const cleanSlug = (slug || "").trim();
+  if (cleanSlug && LOCAL_THUMBNAIL_OVERRIDES[cleanSlug]) {
+    return LOCAL_THUMBNAIL_OVERRIDES[cleanSlug];
+  }
+  const trimmed = (imageUrl || "").trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("/")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.href;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}

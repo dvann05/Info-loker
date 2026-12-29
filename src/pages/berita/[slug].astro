@@ -2,15 +2,13 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import SiteHeader from "../../components/SiteHeader.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
-import { getCollection } from "astro:content";
-import { supabase } from "../../lib/supabase";
+import { getAllMergedNews, type NewsArticle } from "../../lib/news";
 import {
   DEFAULT_OG_IMAGE,
   SITE_URL,
   buildBreadcrumbJsonLd,
   cleanMetaText,
   ensureMinMetaDescription,
-  fetchAllSupabaseRows,
   formatJakartaDate,
   formatSeoTitle,
   getNewsDetailPath,
@@ -25,58 +23,16 @@ import sanitizeHtml from "sanitize-html";
 
 export const prerender = true;
 
-interface NewsArticle {
-  slug: string;
-  title: string;
-  content: string;
-  excerpt: string | null;
-  image_url: string | null;
-  image_alt: string | null;
-  category: string;
-  source_name: string | null;
-  source_url: string | null;
-  published_at: string | null;
-  updated_at: string | null;
-  keywords?: string | null;
-}
-
 export async function getStaticPaths() {
-  const rows = await fetchAllSupabaseRows<NewsArticle>((from, to) =>
-    supabase
-      .from("news")
-      .select("slug,title,content,excerpt,image_url,image_alt,category,source_name,source_url,published_at,updated_at")
-      .eq("status", "published")
-      .not("slug", "is", null)
-      .order("published_at", { ascending: false })
-      .order("slug", { ascending: true })
-      .range(from, to)
-  );
-
-  const seen = new Set<string>();
-  const articles = rows.filter((item) => {
-    const value = (item.slug || "").trim();
-    if (!value || seen.has(value)) return false;
-    seen.add(value);
-    return true;
-  });
-
-  const markdownArticles = (await getCollection("news")).map((entry) => ({
-    slug: entry.data.slug || entry.id.replace(".md", ""), title: entry.data.title, content: entry.body,
-    excerpt: entry.data.excerpt ?? null, image_url: entry.data.image_url ?? null,
-    image_alt: entry.data.image_alt ?? entry.data.title, category: entry.data.category ?? "Berita",
-    source_name: entry.data.source_name ?? null, source_url: entry.data.source_url ?? null,
-    published_at: entry.data.published_at ?? null, updated_at: entry.data.updated_at ?? entry.data.published_at ?? null, keywords: entry.data.keywords ?? null,
-  } as NewsArticle)).filter((article) => Boolean(article.slug));
-  const markdownSlugs = new Set(markdownArticles.map((article) => article.slug));
-  const allArticles = [...markdownArticles, ...articles.filter((article) => !markdownSlugs.has(article.slug))];
+  const allArticles = await getAllMergedNews(true);
 
   return allArticles.map((article) => ({
     params: { slug: article.slug },
     props: {
       article,
-      relatedArticles: articles
+      relatedArticles: allArticles
         .filter((item) => item.slug !== article.slug && item.category === article.category)
-        .concat(articles.filter((item) => item.slug !== article.slug && item.category !== article.category))
+        .concat(allArticles.filter((item) => item.slug !== article.slug && item.category !== article.category))
         .slice(0, 3),
     },
   }));
@@ -335,22 +291,26 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
             <p>Ikuti perkembangan industri dan dunia kerja terkini.</p>
           </div>
           <div class="related-news-grid">
-            {relatedArticles.map((rel: any) => {
-              const relImage = validUrl(rel.image_url);
-              const relDate = rel.published_at
-                ? new Intl.DateTimeFormat("id-ID", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric"
-                  }).format(new Date(rel.published_at))
-                : "Terbaru";
+            {relatedArticles.map((rel) => {
+              const relImage = resolveNewsThumbnail(rel.slug, rel.image_url);
+              const relDate = formatJakartaDate(rel.published_at, {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              });
 
               return (
                 <article class="related-news-card">
                   <a href={getNewsDetailPath(rel.slug)} class="related-card-link">
                     <div class="related-card-image">
                       {relImage ? (
-                        <img src={relImage} alt={rel.image_alt || rel.title} loading="lazy" decoding="async" />
+                        <img
+                          src={relImage}
+                          alt={rel.image_alt || rel.title}
+                          loading="lazy"
+                          decoding="async"
+                          data-fallback={`/images/berita/${rel.slug}.svg`}
+                        />
                       ) : (
                         <div class="related-image-placeholder">📰</div>
                       )}
@@ -358,7 +318,7 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
                     <div class="related-card-body">
                       <span class="related-category-badge">{rel.category}</span>
                       <h3>{rel.title}</h3>
-                      <time>{relDate}</time>
+                      <time datetime={rel.published_at ?? undefined}>{relDate}</time>
                     </div>
                   </a>
                 </article>
@@ -376,6 +336,30 @@ const breadcrumbSchema = article ? buildBreadcrumbJsonLd([
     <SiteFooter />
 
     <script>
+      document.querySelector(".article-container")?.addEventListener(
+        "error",
+        (e) => {
+          const img = e.target;
+          if (!(img instanceof HTMLImageElement)) return;
+          const fallback = img.dataset.fallback;
+          if (fallback && img.dataset.triedFallback !== "1") {
+            img.dataset.triedFallback = "1";
+            img.src = fallback;
+            return;
+          }
+          const parent = img.parentElement;
+          if (parent?.classList.contains("related-card-image")) {
+            const placeholder = document.createElement("div");
+            placeholder.className = "related-image-placeholder";
+            placeholder.textContent = "📰";
+            parent.replaceChildren(placeholder);
+          } else if (parent?.classList.contains("hero-image")) {
+            parent.remove();
+          }
+        },
+        true
+      );
+
       const copyBtn = document.querySelector<HTMLButtonElement>("#share-copy-btn");
       if (copyBtn) {
         copyBtn.addEventListener("click", async () => {
