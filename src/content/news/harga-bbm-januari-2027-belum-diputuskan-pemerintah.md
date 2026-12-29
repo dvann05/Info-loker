@@ -6,7 +6,7 @@ source_name: "ANTARA News dan iNews"
 source_url: "https://sumbar.antaranews.com/berita/797087/menko-bahlil--tidak-ada-kenaikan-harga-bbm-hingga-akhir-tahun"
 published_at: "2026-12-24T16:00:00+07:00"
 updated_at: "2026-12-24T16:00:00+07:00"
-image_url: "/images/berita/harga-bbm-januari-2027-belum-diputuskan-pemerintah.svg"
+image_url: "/images/berita/harga-bbm-januari-2027-belum-diputuskan-pemerintah.webp"
 image_alt: "Informasi harga BBM Januari 2027, Pertalite, Solar subsidi, dan Pertamax di SPBU Pertamina"
 slug: "harga-bbm-januari-2027-belum-diputuskan-pemerintah"
 ---
