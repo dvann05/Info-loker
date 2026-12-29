@@ -11,8 +11,9 @@
 const BASE_URL = "https://karirhub.kemnaker.go.id";
 const USER_AGENT = "Mozilla/5.0 (compatible; InfoLokerKitaBot/1.0; +https://infolokerkita.web.id)";
 const DRY_RUN = process.argv.includes("--dry-run");
-const MAX_PAGES = Math.max(1, Math.min(10, Number(process.env.SYNC_MAX_PAGES || "6")));
+const MAX_PAGES = Math.max(1, Math.min(12, Number(process.env.SYNC_MAX_PAGES || "8")));
 const MAX_NEW_JOBS = Math.max(1, Math.min(10, Number(process.env.SYNC_MAX_JOBS || "2")));
+const EXPIRED_CLEANUP_DAYS = Math.max(7, Number(process.env.EXPIRED_CLEANUP_DAYS || "30"));
 const CONCURRENCY = 4;
 
 const PRIORITY_AREA_REGEX =
@@ -301,14 +302,19 @@ function buildJobRow(listItem, detail, detailHref) {
     ".";
 
   const description = rawDesc.length >= 30 ? rawDesc : fallbackDesc;
-  // Filter ketat: hanya PT bonafit dengan deskripsi & persyaratan berbobot
+  // Filter ketat: hanya PT bonafit di Cikarang/Karawang/Jabodetabek dengan deskripsi & syarat berbobot
   if (!isBonafideCompanyName(companyName)) {
     return null;
   }
-  if (rawDesc.length < 180 || requirements.length < 3) {
+  const hasRichContent =
+    (rawDesc.length >= 180 && requirements.length >= 2) || rawDesc.length >= 350;
+  if (!hasRichContent) {
     return null;
   }
   if (!city || !province) {
+    return null;
+  }
+  if (!isPriorityArea(`${location} ${city} ${province} ${title}`)) {
     return null;
   }
 
@@ -372,6 +378,30 @@ function buildJobRow(listItem, detail, detailHref) {
     status: "published",
     updated_at: new Date().toISOString(),
   };
+}
+
+async function cleanupExpiredJobs(cutoffDate) {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) return 0;
+  try {
+    const url = `${SUPABASE_URL}/rest/v1/jobs?deadline=lt.${encodeURIComponent(cutoffDate)}`;
+    const res = await fetch(url, {
+      method: "DELETE",
+      headers: {
+        apikey: SUPABASE_SERVICE_KEY,
+        Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
+        Prefer: "return=representation",
+      },
+    });
+    if (!res.ok) {
+      console.warn(`[sync-karirhub] Cleanup expired jobs warning (${res.status})`);
+      return 0;
+    }
+    const deleted = await res.json();
+    return Array.isArray(deleted) ? deleted.length : 0;
+  } catch (err) {
+    console.warn("[sync-karirhub] Cleanup expired jobs failed:", err.message);
+    return 0;
+  }
 }
 
 async function countJobsAddedToday(todayWib) {
@@ -453,6 +483,21 @@ async function main() {
     timeZone: "Asia/Jakarta",
   }).format(new Date());
 
+  // 1. Auto-cleanup lowongan kadaluarsa > 30 hari dari deadline
+  const cutoffDate = new Date(Date.now() - EXPIRED_CLEANUP_DAYS * 86400 * 1000)
+    .toISOString()
+    .slice(0, 10);
+  if (DRY_RUN) {
+    console.log(
+      `[sync-karirhub] [DRY RUN] Would cleanup expired jobs with deadline < ${cutoffDate} (>${EXPIRED_CLEANUP_DAYS} days old).`
+    );
+  } else {
+    const deletedCount = await cleanupExpiredJobs(cutoffDate);
+    console.log(
+      `[sync-karirhub] Auto-cleanup expired jobs (deadline < ${cutoffDate}): ${deletedCount} deleted.`
+    );
+  }
+
   let remainingQuota = MAX_NEW_JOBS;
   if (!DRY_RUN) {
     const addedToday = await countJobsAddedToday(todayWib);
@@ -514,10 +559,10 @@ async function main() {
       const bPrio = isPriorityArea(`${b.item.cityName || ""} ${b.item.title || ""}`) ? 1 : 0;
       return bPrio - aPrio;
     });
-  const toProcess = bonafideCandidates.slice(0, 28);
+  const toProcess = bonafideCandidates.slice(0, 32);
 
   console.log(
-    `[sync-karirhub] Existing in DB: ${existingSlugs.size} | Bonafide candidates to inspect: ${toProcess.length}`
+    `[sync-karirhub] Existing in DB: ${existingSlugs.size} | Bonafide candidates to inspect (strict Cikarang/Karawang/Jabodetabek): ${toProcess.length}`
   );
 
   if (toProcess.length === 0) {
