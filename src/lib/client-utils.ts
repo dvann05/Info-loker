@@ -77,7 +77,6 @@ const LOCAL_WEBP_REWRITES: Record<string, string> = {
 
 export const ALLOWED_LOGO_HOSTS = new Set([
   "kemnaker-assets.oss-accelerate.aliyuncs.com",
-  "image-service-cdn.seek.com.au",
   "karirhub.kemnaker.go.id",
 ]);
 
