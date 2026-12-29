@@ -1,5 +1,101 @@
 import { supabase } from "./supabase";
-import { decodeHtmlEntities, fetchAllSupabaseRows, getJakartaToday } from "./seo";
+import { decodeHtmlEntities, fetchAllSupabaseRows, getJakartaToday, type FaqItem } from "./seo";
+
+export interface CityGuideDef {
+  heading: string;
+  intro: string;
+  highlights: Array<{ label: string; value: string }>;
+  faqs: FaqItem[];
+}
+
+export const CITY_GUIDES: Record<string, CityGuideDef> = {
+  cikarang: {
+    heading: "Panduan Melamar Kerja di Kawasan Industri Cikarang",
+    intro:
+      "Cikarang (Kabupaten Bekasi, Jawa Barat) merupakan salah satu pusat manufaktur terbesar di Asia Tenggara yang menaungi ribuan pabrik otomotif, elektronik, makanan-minuman, hingga logistik di kawasan Jababeka, MM2100, EJIP, Delta Silicon, GIIC, dan Lippo Cikarang.",
+    highlights: [
+      { label: "Kawasan Utama", value: "Jababeka, MM2100, EJIP, Delta Silicon, GIIC, Lippo Cikarang" },
+      { label: "UMK Kab. Bekasi 2027", value: "Rp6.427.656 (Kepgub Jabar 561/Kep.740-Kesra/2026)" },
+      { label: "Jalur Rekrutmen Resmi", value: "Karirhub Kemnaker, Website Karier PT, & BKK Resmi (Gratis)" },
+    ],
+    faqs: [
+      {
+        question: "Berapa UMK Cikarang (Kabupaten Bekasi) tahun 2027?",
+        answer:
+          "Berdasarkan Keputusan Gubernur Jawa Barat Nomor 561/Kep.740-Kesra/2026, UMK Kabupaten Bekasi (mencakup Cikarang Utara, Selatan, Pusat, Barat, dan Timur) tahun 2027 ditetapkan sebesar Rp6.427.656 per bulan untuk masa kerja di bawah 1 tahun (naik dari Rp5.938.885 pada 2026).",
+      },
+      {
+        question: "Kawasan industri apa saja yang ada di Cikarang?",
+        answer:
+          "Kawasan industri utama di Cikarang meliputi Kawasan Industri Jababeka, MM2100 Industrial Town (Cikarang Barat), East Jakarta Industrial Park (EJIP), Delta Silicon (Lippo Cikarang), Greenland International Industrial Center (GIIC/Deltamas), dan BIIE.",
+      },
+      {
+        question: "Posisi apa yang paling sering dibuka PT di Cikarang?",
+        answer:
+          "Posisi yang rutin dibuka meliputi Operator Produksi, Operator Warehouse/Gudang, Quality Control (QC), Teknisi Maintenance, Stamping/Machining, Staff Administrasi, PPIC, hingga Engineering untuk lulusan SMA/SMK, D3, dan S1.",
+      },
+      {
+        question: "Apakah melamar kerja di PT Cikarang dipungut biaya?",
+        answer:
+          "Tidak. Seluruh perusahaan resmi di kawasan industri Cikarang tidak pernah memungut biaya pendaftaran, tes, seragam, atau administrasi dalam bentuk apa pun. Selalu lamar lewat kanal resmi seperti Karirhub Kemnaker, situs karier perusahaan, atau BKK resmi.",
+      },
+    ],
+  },
+  bekasi: {
+    heading: "Panduan Melamar Kerja di Bekasi",
+    intro:
+      "Bekasi (Kota dan Kabupaten Bekasi) menawarkan peluang karier luas di sektor manufaktur, ritel, logistik, perbankan, hingga jasa perkantoran dengan standar upah minimum tertinggi di Jawa Barat.",
+    highlights: [
+      { label: "UMK Kota Bekasi 2027", value: "Rp6.480.058 (Kepgub Jabar 561/Kep.740-Kesra/2026)" },
+      { label: "UMK Kab. Bekasi 2027", value: "Rp6.427.656 (Cikarang, Tambun, Cibitung, Setu)" },
+      { label: "Sektor Dominan", value: "Manufaktur, Gudang & Logistik, Ritel, Administrasi" },
+    ],
+    faqs: [
+      {
+        question: "Berapa UMK Bekasi tahun 2027?",
+        answer:
+          "Untuk tahun 2027, UMK Kota Bekasi ditetapkan sebesar Rp6.480.058 dan UMK Kabupaten Bekasi sebesar Rp6.427.656 per bulan sesuai Keputusan Gubernur Jawa Barat Nomor 561/Kep.740-Kesra/2026.",
+      },
+      {
+        question: "Apa perbedaan halaman Loker Bekasi dan Loker Cikarang?",
+        answer:
+          "Halaman Loker Bekasi menampilkan seluruh lowongan aktif di wilayah Kota dan Kabupaten Bekasi, sedangkan halaman khusus Cikarang memfilter lowongan spesifik di kawasan industri Cikarang (Jababeka, MM2100, EJIP, Delta Silicon, Cibitung).",
+      },
+      {
+        question: "Bagaimana cara memastikan lowongan kerja di Bekasi asli dan aman?",
+        answer:
+          "Pastikan tautan pendaftaran mengarah ke portal resmi seperti Karirhub Kemnaker atau situs karier perusahaan, cek kesesuaian alamat kantor/pabrik, dan tolak segala permintaan transfer biaya transportasi atau administrasi.",
+      },
+    ],
+  },
+  karawang: {
+    heading: "Panduan Melamar Kerja di Kawasan Industri Karawang",
+    intro:
+      "Kabupaten Karawang dikenal sebagai basis industri otomotif, komponen mesin, elektronik, dan baterai kendaraan listrik nasional dengan kawasan industri utama seperti KIIC, Suryacipta, KIM, dan Bukit Indah City (BIC).",
+    highlights: [
+      { label: "Kawasan Utama", value: "KIIC, Suryacipta City of Industry, KIM, BIC" },
+      { label: "UMK Karawang 2027", value: "Rp6.296.284 (Kepgub Jabar 561/Kep.740-Kesra/2026)" },
+      { label: "Jalur Rekrutmen Resmi", value: "Karirhub Kemnaker, Website Karier PT, & Disnaker Karawang" },
+    ],
+    faqs: [
+      {
+        question: "Berapa UMK Kabupaten Karawang tahun 2027?",
+        answer:
+          "UMK Kabupaten Karawang tahun 2027 ditetapkan sebesar Rp6.296.284 per bulan (naik dari Rp5.886.853 pada 2026) berdasarkan Keputusan Gubernur Jawa Barat Nomor 561/Kep.740-Kesra/2026.",
+      },
+      {
+        question: "Kawasan industri apa saja yang menjadi pusat lowongan PT di Karawang?",
+        answer:
+          "Pusat lowongan pabrik di Karawang terkonsentrasi di Karawang International Industrial City (KIIC), Suryacipta City of Industry, Kawasan Industri Mitra Karawang (KIM), dan Kota Bukit Indah (BIC).",
+      },
+      {
+        question: "Dokumen apa yang perlu disiapkan saat melamar PT di Karawang?",
+        answer:
+          "Siapkan CV terbaru, ijazah & transkrip nilai/SKL, KTP, SKCK aktif, kartu kuning (AK-1) dari Disnaker, serta sertifikat keahlian pendukung (seperti K3, forklift, atau welding) dalam format PDF rapi.",
+      },
+    ],
+  },
+};
 
 export interface ActiveJobRow {
   slug: string;

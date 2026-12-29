@@ -4,14 +4,15 @@ import SiteHeader from "../../../components/SiteHeader.astro";
 import SiteFooter from "../../../components/SiteFooter.astro";
 import JobCard from "../../../components/JobCard.astro";
 import {
+  CITY_GUIDES,
   fetchAllActiveJobs,
   groupJobsByCity,
   type ActiveJobRow,
-  type CityBucket,
 } from "../../../lib/job-taxonomies";
 import {
   SITE_URL,
   buildBreadcrumbJsonLd,
+  buildFaqPageJsonLd,
   buildItemListJsonLd,
   getJobDetailPath,
   serializeJsonLd,
@@ -76,6 +77,8 @@ const itemListSchema =
         }))
       )
     : null;
+const cityGuide = kota ? CITY_GUIDES[kota] ?? null : null;
+const faqSchema = cityGuide ? buildFaqPageJsonLd(cityGuide.faqs) : null;
 ---
 
 <BaseLayout
@@ -87,6 +90,9 @@ const itemListSchema =
     <script type="application/ld+json" set:html={serializeJsonLd(breadcrumbSchema)} />
     {itemListSchema && (
       <script type="application/ld+json" set:html={serializeJsonLd(itemListSchema)} />
+    )}
+    {faqSchema && (
+      <script type="application/ld+json" set:html={serializeJsonLd(faqSchema)} />
     )}
   </Fragment>
 
@@ -135,6 +141,31 @@ const itemListSchema =
         ))}
       </div>
 
+      {cityGuide && (
+        <section class="city-guide-card" aria-labelledby="city-guide-heading">
+          <h2 id="city-guide-heading">{cityGuide.heading}</h2>
+          <p class="city-guide-intro">{cityGuide.intro}</p>
+          <dl class="city-guide-facts">
+            {cityGuide.highlights.map((item) => (
+              <div class="city-fact-item">
+                <dt>{item.label}</dt>
+                <dd>{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div class="city-faq-list">
+            <h3>Pertanyaan yang Sering Diajukan</h3>
+            {cityGuide.faqs.map((faq, idx) => (
+              <details class="city-faq-item" open={idx === 0}>
+                <summary>{faq.question}</summary>
+                <p>{faq.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
+
       <p class="back-home">
         <a href="/lowongan/">← Kembali ke semua lowongan kerja</a>
       </p>
@@ -175,5 +206,109 @@ const itemListSchema =
 
   .taxonomy-breadcrumbs a:hover {
     text-decoration: underline;
+  }
+
+  .city-guide-card {
+    margin-top: 32px;
+    padding: 24px;
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 14px;
+  }
+
+  .city-guide-card h2 {
+    margin: 0 0 10px;
+    font-size: clamp(19px, 3vw, 22px);
+    color: var(--text, #0f172a);
+    line-height: 1.35;
+  }
+
+  .city-guide-intro {
+    margin: 0 0 18px;
+    color: var(--muted, #475569);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  .city-guide-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin: 0 0 24px;
+  }
+
+  .city-fact-item {
+    padding: 12px 14px;
+    background: #f8fafc;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 10px;
+  }
+
+  .city-fact-item dt {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary, #0d5bbd);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 4px;
+  }
+
+  .city-fact-item dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text, #0f172a);
+    line-height: 1.5;
+  }
+
+  .city-faq-list h3 {
+    margin: 0 0 12px;
+    font-size: 16.5px;
+    color: var(--text, #0f172a);
+  }
+
+  .city-faq-item {
+    border-top: 1px solid var(--border, #e2e8f0);
+    padding: 12px 0;
+  }
+
+  .city-faq-item:last-child {
+    border-bottom: 1px solid var(--border, #e2e8f0);
+  }
+
+  .city-faq-item summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--text, #0f172a);
+    line-height: 1.5;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .city-faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .city-faq-item summary::after {
+    content: "+";
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--primary, #0d5bbd);
+    flex-shrink: 0;
+  }
+
+  .city-faq-item[open] summary::after {
+    content: "−";
+  }
+
+  .city-faq-item p {
+    margin: 8px 0 2px;
+    font-size: 14.5px;
+    color: var(--muted, #475569);
+    line-height: 1.7;
   }
 </style>
