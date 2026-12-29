@@ -67,6 +67,14 @@ const LOCAL_THUMBNAIL_OVERRIDES: Record<string, string> = {
   "hi-tech-ink-indonesia-buka-operator-produksi-cikarang-november-2026": "/images/berita/hi-tech-ink-indonesia-buka-operator-produksi-cikarang-november-2026.svg",
 };
 
+const LOCAL_WEBP_REWRITES: Record<string, string> = {
+  "/images/berita/file_00000000416082078e94f694f60a3a57.png": "/images/berita/file_00000000416082078e94f694f60a3a57.webp",
+  "/images/berita/kemenaker-matangkan-formula-ump-2026-kenaikan-upah-minimum-buruh.jpg": "/images/berita/kemenaker-matangkan-formula-ump-2026-kenaikan-upah-minimum-buruh.webp",
+  "/images/berita/pt-hino-motor.jpg": "/images/berita/pt-hino-motor.webp",
+  "/images/berita/pt-samsung.jpg": "/images/berita/pt-samsung.webp",
+  "/images/berita/pt-yamaha-motor.jpg": "/images/berita/pt-yamaha-motor.webp",
+};
+
 export function resolveNewsThumbnail(
   slug: string | null | undefined,
   imageUrl: string | null | undefined
@@ -77,10 +85,15 @@ export function resolveNewsThumbnail(
   }
   const trimmed = (imageUrl || "").trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith("/")) return trimmed;
+  if (trimmed.startsWith("/")) {
+    return LOCAL_WEBP_REWRITES[trimmed] || trimmed;
+  }
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      if (parsed.hostname === "infolokerkita.web.id" && LOCAL_WEBP_REWRITES[parsed.pathname]) {
+        return LOCAL_WEBP_REWRITES[parsed.pathname];
+      }
       return parsed.href;
     }
   } catch {
