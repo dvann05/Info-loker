@@ -11,9 +11,59 @@
 const BASE_URL = "https://karirhub.kemnaker.go.id";
 const USER_AGENT = "Mozilla/5.0 (compatible; InfoLokerKitaBot/1.0; +https://infolokerkita.web.id)";
 const DRY_RUN = process.argv.includes("--dry-run");
-const MAX_PAGES = Math.max(1, Math.min(10, Number(process.env.SYNC_MAX_PAGES || "3")));
-const MAX_NEW_JOBS = Math.max(1, Math.min(150, Number(process.env.SYNC_MAX_JOBS || "45")));
+const MAX_PAGES = Math.max(1, Math.min(10, Number(process.env.SYNC_MAX_PAGES || "4")));
+const MAX_NEW_JOBS = Math.max(1, Math.min(10, Number(process.env.SYNC_MAX_JOBS || "2")));
 const CONCURRENCY = 4;
+
+const BONAFIDE_BRANDS = [
+  "tbk", "persero", "perum", "bumn", "bank ", "astra", "telkom", "pertamina",
+  "mandiri", "bca", "bri", "bni", "bsi", "btn", "danamon", "cimb", "ocbc", "permata",
+  "indofood", "unilever", "mayora", "kalbe", "sinar mas", "djarum", "gudang garam",
+  "ruangguru", "gojek", "goto", "tokopedia", "shopee", "grab", "traveloka", "tiket.com",
+  "wings", "paragon", "alfamart", "alfaria", "indomaret", "indomarco", "erajaya",
+  "mitra adiperkasa", "siloam", "hermina", "kimia farma", "bio farma", "dexa",
+  "honda", "toyota", "yamaha", "suzuki", "hyundai", "mitsubishi", "samsung", "lg ",
+  "wijaya karya", "adhi karya", "hutama karya", "waskita", "pln", "kai", "pelindo",
+  "angkasa pura", "garuda indonesia", "pegadaian", "bpjs", "ciputra", "summarecon",
+  "pakuwon", "lippo", "agung sedayu", "podomoro", "jne", "j&t", "sicepat", "pos indonesia",
+  "unilever", "nestle", "danone", "frisian flag", "garudafood", "sari roti", "nippon indosari",
+  "ultra jaya", "sidomuncul", "tempo scan", "kompas gramedia", "emtek", "mnc", "transmedia",
+  "deloitte", "pwc", "kpmg", "ey ", "accenture", "ibm", "microsoft", "google", "amazon",
+];
+
+const EXCLUDED_SMALL_ENTITY =
+  /\b(warung|mie ayam|bakso|kedai|warkop|angkringan|barbershop|salon|laundry|counter|konter|toko|kios|depot|catering rumahan|bimbel|les privat|kumon|cv\.?|ud\.?|pd\.?|fa\.?|kopi kenangan outlet)\b/i;
+
+function isBonafideCompanyName(name) {
+  const clean = decodeEntities(name || "").trim();
+  if (clean.length < 4) return false;
+  if (EXCLUDED_SMALL_ENTITY.test(clean)) return false;
+
+  const lower = clean.toLowerCase();
+  if (BONAFIDE_BRANDS.some((b) => lower.includes(b))) return true;
+
+  // Resmi berbadan hukum PT (Perseroan Terbatas)
+  if (/^pt\.?\s+[a-z0-9]/i.test(clean) || /\bpt\.?\s+[a-z]{3,}/i.test(clean)) {
+    return true;
+  }
+  return false;
+}
+
+function scoreJobQuality(row, detail) {
+  let score = 0;
+  const lowerComp = row.company_name.toLowerCase();
+  if (BONAFIDE_BRANDS.some((b) => lowerComp.includes(b))) score += 40;
+  if (/\btbk\b|\bpersero\b|\bgroup\b|\bindonesia\b/i.test(row.company_name)) score += 20;
+  if (detail?.employer?.status === "verified") score += 15;
+  if (row.description.length >= 400) score += 15;
+  else if (row.description.length >= 200) score += 8;
+  if ((row.requirements?.length || 0) >= 5) score += 15;
+  else if ((row.requirements?.length || 0) >= 3) score += 8;
+  if (row.salary_min || row.salary_max) score += 10;
+  if (row.company_logo) score += 5;
+  if (row.province && row.city) score += 10;
+  return score;
+}
 
 const SUPABASE_URL = (process.env.PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "");
 const SUPABASE_SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
@@ -235,7 +285,14 @@ function buildJobRow(listItem, detail, detailHref) {
     ".";
 
   const description = rawDesc.length >= 30 ? rawDesc : fallbackDesc;
-  if (rawDesc.length < 20 && requirements.length === 0) {
+  // Filter ketat: hanya PT bonafit dengan deskripsi & persyaratan berbobot
+  if (!isBonafideCompanyName(companyName)) {
+    return null;
+  }
+  if (rawDesc.length < 180 || requirements.length < 3) {
+    return null;
+  }
+  if (!city || !province) {
     return null;
   }
 
@@ -301,6 +358,25 @@ function buildJobRow(listItem, detail, detailHref) {
   };
 }
 
+async function countJobsAddedToday(todayWib) {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) return 0;
+  try {
+    const startIso = `${todayWib}T00:00:00+07:00`;
+    const url = `${SUPABASE_URL}/rest/v1/jobs?select=slug&created_at=gte.${encodeURIComponent(startIso)}`;
+    const res = await fetch(url, {
+      headers: {
+        apikey: SUPABASE_SERVICE_KEY,
+        Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`,
+      },
+    });
+    if (!res.ok) return 0;
+    const rows = await res.json();
+    return Array.isArray(rows) ? rows.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
 async function fetchExistingSlugs(slugs) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY || slugs.length === 0) {
     return new Set();
@@ -357,6 +433,25 @@ async function main() {
     return;
   }
 
+  const todayWib = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+  }).format(new Date());
+
+  let remainingQuota = MAX_NEW_JOBS;
+  if (!DRY_RUN) {
+    const addedToday = await countJobsAddedToday(todayWib);
+    remainingQuota = Math.max(0, MAX_NEW_JOBS - addedToday);
+    if (remainingQuota === 0) {
+      console.log(
+        `[sync-karirhub] Daily quota reached (${addedToday}/${MAX_NEW_JOBS} jobs added today ${todayWib}). Skipping.`
+      );
+      return;
+    }
+    console.log(
+      `[sync-karirhub] Daily quota: ${addedToday}/${MAX_NEW_JOBS} used, remaining ${remainingQuota} for ${todayWib}.`
+    );
+  }
+
   console.log(
     `[sync-karirhub] Fetching ${MAX_PAGES} latest page(s) from Karirhub Kemnaker (${DRY_RUN ? "DRY RUN" : "LIVE"})...`
   );
@@ -394,20 +489,21 @@ async function main() {
     ? new Set()
     : await fetchExistingSlugs(candidates.map((c) => c.expectedSlug));
 
-  const toProcess = candidates
-    .filter((c) => !existingSlugs.has(c.expectedSlug))
-    .slice(0, DRY_RUN ? 5 : MAX_NEW_JOBS);
+  const bonafideCandidates = candidates.filter(
+    (c) => !existingSlugs.has(c.expectedSlug) && isBonafideCompanyName(c.item.companyName)
+  );
+  const toProcess = bonafideCandidates.slice(0, 20);
 
   console.log(
-    `[sync-karirhub] Existing in DB: ${existingSlugs.size} | New to fetch details: ${toProcess.length}`
+    `[sync-karirhub] Existing in DB: ${existingSlugs.size} | Bonafide candidates to inspect: ${toProcess.length}`
   );
 
   if (toProcess.length === 0) {
-    console.log("[sync-karirhub] All latest jobs are already in Supabase.");
+    console.log("[sync-karirhub] No new bonafide PT jobs found in latest pages.");
     return;
   }
 
-  const readyRows = [];
+  const scoredRows = [];
   for (let i = 0; i < toProcess.length; i += CONCURRENCY) {
     const batch = toProcess.slice(i, i + CONCURRENCY);
     const results = await Promise.all(
@@ -419,28 +515,44 @@ async function main() {
             detail = parseDetailPage(detailHtml, entry.item.id);
           } catch {}
         }
-        return buildJobRow(entry.item, detail, entry.href);
+        const row = buildJobRow(entry.item, detail, entry.href);
+        if (!row) return null;
+        return { row, score: scoreJobQuality(row, detail) };
       })
     );
-    for (const row of results) {
-      if (row) readyRows.push(row);
+    for (const item of results) {
+      if (item) scoredRows.push(item);
     }
   }
 
-  console.log(`[sync-karirhub] Valid high-quality jobs prepared: ${readyRows.length}`);
+  // Ambil maksimal MAX_NEW_JOBS (default 2) terbaik & hindari perusahaan yang sama dalam 1 run
+  scoredRows.sort((a, b) => b.score - a.score);
+  const readyRows = [];
+  const usedCompanies = new Set();
+  for (const { row, score } of scoredRows) {
+    const compKey = row.company_name.toLowerCase();
+    if (usedCompanies.has(compKey)) continue;
+    usedCompanies.add(compKey);
+    readyRows.push({ row, score });
+    if (readyRows.length >= remainingQuota) break;
+  }
+
+  console.log(
+    `[sync-karirhub] Qualified bonafide jobs: ${scoredRows.length} | Selected top ${readyRows.length} (daily quota remaining ${remainingQuota})`
+  );
 
   if (DRY_RUN) {
-    for (const row of readyRows) {
+    for (const { row, score } of readyRows) {
       console.log(
-        `  - [${row.deadline}] ${row.title} @ ${row.company_name} (${row.location}) | edu=${row.education} | reqs=${row.requirements?.length || 0} | desc=${row.description.length}c`
+        `  - [score=${score} | dl=${row.deadline}] ${row.title} @ ${row.company_name} (${row.location}) | edu=${row.education} | reqs=${row.requirements?.length || 0} | desc=${row.description.length}c`
       );
     }
     return;
   }
 
   if (readyRows.length > 0) {
-    const count = await upsertJobs(readyRows);
-    console.log(`[sync-karirhub] Successfully upserted ${count} new jobs to Supabase.`);
+    const count = await upsertJobs(readyRows.map((x) => x.row));
+    console.log(`[sync-karirhub] Successfully upserted ${count} top bonafide job(s) to Supabase.`);
   }
 }
 
