@@ -11,9 +11,12 @@
 const BASE_URL = "https://karirhub.kemnaker.go.id";
 const USER_AGENT = "Mozilla/5.0 (compatible; InfoLokerKitaBot/1.0; +https://infolokerkita.web.id)";
 const DRY_RUN = process.argv.includes("--dry-run");
-const MAX_PAGES = Math.max(1, Math.min(10, Number(process.env.SYNC_MAX_PAGES || "4")));
+const MAX_PAGES = Math.max(1, Math.min(10, Number(process.env.SYNC_MAX_PAGES || "6")));
 const MAX_NEW_JOBS = Math.max(1, Math.min(10, Number(process.env.SYNC_MAX_JOBS || "2")));
 const CONCURRENCY = 4;
+
+const PRIORITY_AREA_REGEX =
+  /\b(cikarang|karawang|bekasi|jababeka|mm2100|ejip|kiic|suryacipta|jakarta|bogor|depok|tangerang|tangerang selatan|dki jakarta)\b/i;
 
 const BONAFIDE_BRANDS = [
   "tbk", "persero", "perum", "bumn", "bank ", "astra", "telkom", "pertamina",
@@ -21,12 +24,15 @@ const BONAFIDE_BRANDS = [
   "indofood", "unilever", "mayora", "kalbe", "sinar mas", "djarum", "gudang garam",
   "ruangguru", "gojek", "goto", "tokopedia", "shopee", "grab", "traveloka", "tiket.com",
   "wings", "paragon", "alfamart", "alfaria", "indomaret", "indomarco", "erajaya",
-  "mitra adiperkasa", "siloam", "hermina", "kimia farma", "bio farma", "dexa",
-  "honda", "toyota", "yamaha", "suzuki", "hyundai", "mitsubishi", "samsung", "lg ",
+  "mitra adiperkasa", "siloam", "hermina", "kimia farma", "bio farma", "dexa", "sanbe",
+  "honda", "toyota", "yamaha", "suzuki", "hyundai", "mitsubishi", "daihatsu", "hino", "isuzu", "kawasaki",
+  "denso", "aisin", "panasonic", "epson", "canon", "hitachi", "komatsu", "bridgestone", "gajah tunggal",
+  "yazaki", "sumitomo", "toshiba", "sharp", "daikin", "samsung", "lg ", "mattel", "nutrifood", "otsuka",
+  "ykk", "kayaba", "showa", "musashi", "sugity", "surya toto", "jababeka", "l'oreal", "loreal",
   "wijaya karya", "adhi karya", "hutama karya", "waskita", "pln", "kai", "pelindo",
   "angkasa pura", "garuda indonesia", "pegadaian", "bpjs", "ciputra", "summarecon",
   "pakuwon", "lippo", "agung sedayu", "podomoro", "jne", "j&t", "sicepat", "pos indonesia",
-  "unilever", "nestle", "danone", "frisian flag", "garudafood", "sari roti", "nippon indosari",
+  "nestle", "danone", "frisian flag", "garudafood", "sari roti", "nippon indosari",
   "ultra jaya", "sidomuncul", "tempo scan", "kompas gramedia", "emtek", "mnc", "transmedia",
   "deloitte", "pwc", "kpmg", "ey ", "accenture", "ibm", "microsoft", "google", "amazon",
 ];
@@ -49,9 +55,19 @@ function isBonafideCompanyName(name) {
   return false;
 }
 
+function isPriorityArea(text) {
+  return PRIORITY_AREA_REGEX.test(decodeEntities(text || ""));
+}
+
 function scoreJobQuality(row, detail) {
   let score = 0;
   const lowerComp = row.company_name.toLowerCase();
+  const areaText = `${row.location} ${row.city || ""} ${row.province || ""} ${row.title}`;
+  if (/\b(cikarang|karawang|bekasi|jababeka|mm2100|ejip|kiic|suryacipta)\b/i.test(areaText)) {
+    score += 55;
+  } else if (isPriorityArea(areaText)) {
+    score += 40;
+  }
   if (BONAFIDE_BRANDS.some((b) => lowerComp.includes(b))) score += 40;
   if (/\btbk\b|\bpersero\b|\bgroup\b|\bindonesia\b/i.test(row.company_name)) score += 20;
   if (detail?.employer?.status === "verified") score += 15;
@@ -489,10 +505,16 @@ async function main() {
     ? new Set()
     : await fetchExistingSlugs(candidates.map((c) => c.expectedSlug));
 
-  const bonafideCandidates = candidates.filter(
-    (c) => !existingSlugs.has(c.expectedSlug) && isBonafideCompanyName(c.item.companyName)
-  );
-  const toProcess = bonafideCandidates.slice(0, 20);
+  const bonafideCandidates = candidates
+    .filter(
+      (c) => !existingSlugs.has(c.expectedSlug) && isBonafideCompanyName(c.item.companyName)
+    )
+    .sort((a, b) => {
+      const aPrio = isPriorityArea(`${a.item.cityName || ""} ${a.item.title || ""}`) ? 1 : 0;
+      const bPrio = isPriorityArea(`${b.item.cityName || ""} ${b.item.title || ""}`) ? 1 : 0;
+      return bPrio - aPrio;
+    });
+  const toProcess = bonafideCandidates.slice(0, 28);
 
   console.log(
     `[sync-karirhub] Existing in DB: ${existingSlugs.size} | Bonafide candidates to inspect: ${toProcess.length}`
