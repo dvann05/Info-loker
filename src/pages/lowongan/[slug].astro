@@ -316,6 +316,14 @@ const initials = (decodedCompany || "PT")
           >
             WhatsApp
           </a>
+          <a
+            href={`https://www.threads.net/intent/post?text=${encodeURIComponent(`Info Lowongan: ${decodedTitle} — ${decodedCompany} (${decodedLocation})\n\n${canonicalUrl}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-share btn-share-threads"
+          >
+            Threads
+          </a>
           <button type="button" class="btn-share btn-share-copy" id="job-share-copy-btn">
             Salin Tautan
           </button>

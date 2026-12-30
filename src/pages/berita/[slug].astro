@@ -276,6 +276,14 @@ const faqSchema = article ? buildFaqPageJsonLd(extractFaqItemsFromMarkdown(artic
           >
             WhatsApp
           </a>
+          <a
+            href={`https://www.threads.net/intent/post?text=${encodeURIComponent(`${article.title}\n\n${canonicalUrl}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-share btn-share-threads"
+          >
+            Threads
+          </a>
           <button type="button" class="btn-share btn-share-copy" id="share-copy-btn">
             Salin Tautan
           </button>
@@ -496,11 +504,20 @@ const faqSchema = article ? buildFaqPageJsonLd(extractFaqItemsFromMarkdown(artic
   }
 
   .btn-share-wa {
-    background: #25d366;
+    background: #16a34a;
     color: #ffffff;
   }
 
   .btn-share-wa:hover {
+    opacity: 0.92;
+  }
+
+  .btn-share-threads {
+    background: #111827;
+    color: #ffffff;
+  }
+
+  .btn-share-threads:hover {
     opacity: 0.9;
   }
 

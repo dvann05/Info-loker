@@ -1092,6 +1092,15 @@ svg {
   opacity: 0.92;
 }
 
+.btn-share-threads {
+  background: #111827;
+  color: #ffffff;
+}
+
+.btn-share-threads:hover {
+  opacity: 0.9;
+}
+
 .btn-share-copy {
   background: #ffffff;
   border: 1px solid var(--border-strong);
