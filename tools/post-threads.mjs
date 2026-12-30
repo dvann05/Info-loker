@@ -82,28 +82,28 @@ function buildUtmUrl(job) {
 }
 
 function buildMainPostText(job) {
-  const title = cleanText(job.title, 75);
-  const company = cleanText(job.company_name, 75);
-  const location = cleanText(job.city || job.location || "Indonesia", 60);
-  const education = cleanText(job.education || "SMA/SMK – S1", 45);
-  const empType = cleanText(job.employment_type || "Full Time", 35);
+  const title = cleanText(job.title, 85);
+  const company = cleanText(job.company_name, 80);
+  const location = cleanText(job.city || job.location || "Indonesia", 65);
+  const education = cleanText(job.education || "SMA/SMK – S1", 55);
+  const empType = cleanText(job.employment_type || "Full-time", 35);
   const deadlineText = formatDeadlineId(job.deadline);
 
   const lines = [
-    `Info loker resmi terbaru: ${company} sedang buka posisi ${title}.`,
+    `LOWONGAN KERJA — ${company}`,
     "",
-    `Penempatan: ${location}`,
+    `Posisi: ${title}`,
+    `Lokasi: ${location}`,
     `Pendidikan: ${education}`,
-    `Tipe kerja: ${empType}`,
+    `Tipe Kerja: ${empType}`,
   ];
   if (deadlineText) {
-    lines.push(`Batas lamar: ${deadlineText}`);
+    lines.push(`Batas Lamar: ${deadlineText}`);
   }
   lines.push(
     "",
-    "Rekrutmen resmi gratis (tanpa pungutan biaya). Syarat lengkap & link daftar aku taruh di kolom balas ya 👇",
-    "",
-    "Lagi incar loker PT di daerah mana nih? Tulis di balas biar kubantu pantau."
+    "Rekrutmen resmi tanpa pungutan biaya.",
+    "Syarat lengkap dan tautan pendaftaran: cek Reply."
   );
 
   const text = lines.join("\n");
@@ -112,12 +112,10 @@ function buildMainPostText(job) {
 }
 
 function buildReplyText(job, utmUrl) {
-  const company = cleanText(job.company_name, 65);
+  const company = cleanText(job.company_name, 75);
   const text = [
-    `Syarat lengkap & tautan lamar resmi ${company} bisa langsung cek di Info Loker Kita:`,
+    `Tautan pendaftaran resmi ${company}:`,
     utmUrl,
-    "",
-    "Tips: siapkan CV PDF terbaru & pastikan melamar lewat kanal resmi perusahaan/Karirhub Kemnaker.",
   ].join("\n");
   return text.length <= 495 ? text : `${text.slice(0, 492).trimEnd()}…`;
 }
