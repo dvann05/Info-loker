@@ -10,6 +10,12 @@ on:
     - cron: "0 22 * * *"
     - cron: "0 10 * * *"
   workflow_dispatch:
+    inputs:
+      test_threads:
+        description: "Uji posting 1 loker terbaru ke Threads sekarang"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -70,8 +76,15 @@ jobs:
         continue-on-error: true
 
       - name: Auto-post new jobs to Threads
-        run: node tools/post-threads.mjs
+        run: |
+          if [ "${{ inputs.test_threads }}" = "true" ]; then
+            THREADS_MAX_POSTS=1 node tools/post-threads.mjs --latest
+          else
+            node tools/post-threads.mjs
+          fi
         continue-on-error: true
         env:
+          PUBLIC_SUPABASE_URL: ${{ secrets.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PUBLIC_SUPABASE_ANON_KEY }}
           THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
           THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
