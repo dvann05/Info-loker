@@ -69,7 +69,7 @@ Bagi pencari kerja, pekerja lepas, maupun pelaku usaha mikro yang ingin menangka
 - **Promosi pra-acara di media sosial.** Penyedia jasa MUA, kepang rambut, atau *jastip* yang membuka pendaftaran lebih awal di media sosial cenderung mendapatkan antrean stabil sejak pagi.
 - **Tetap patuhi ketertiban area publik.** Pastikan lokasi lapak tidak mengganggu akses jalan, pintu darurat, maupun aturan pengelola kawasan.
 
-Selain mencari penghasilan tambahan dari peluang *freelance* dan musiman, pencari kerja di wilayah ibu kota dan sekitarnya juga dapat memantau peluang karier formal terbaru melalui halaman [lowongan kerja terbaru](/lowongan/) maupun daftar [lowongan kerja Jakarta Selatan dan sekitarnya](/lowongan/kota/jakarta-selatan/).
+Selain mencari penghasilan tambahan dari peluang *freelance* dan musiman, pencari kerja di wilayah ibu kota dan sekitarnya juga dapat memantau peluang karier formal terbaru melalui halaman [lowongan kerja terbaru](/lowongan/), [lowongan kerja Jakarta Pusat](/lowongan/kota/jakarta-pusat/), maupun daftar [lowongan kerja Jakarta Selatan](/lowongan/kota/jakarta-selatan/).
 
 ## FAQ Peluang Cuan dan Jasa Dadakan di Konser BTS SUGBK 2026
 

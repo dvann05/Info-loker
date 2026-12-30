@@ -19,13 +19,22 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { execSync } from "node:child_process";
 
 const SITE_ORIGIN = "https://infolokerkita.web.id";
 const THREADS_API_BASE = "https://graph.threads.net/v1.0";
 const QUEUE_FILE = path.resolve(process.cwd(), ".threads-queue.json");
+const NEWS_DIR = path.resolve(process.cwd(), "src/content/news");
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const USE_LATEST = process.argv.includes("--latest");
+const MODE_NEWS_DIFF = process.argv.includes("--news");
+const MODE_LATEST_NEWS = process.argv.includes("--latest-news");
+const NEWS_SLUG_IDX = process.argv.indexOf("--news-slug");
+const NEWS_SLUG_ARG =
+  NEWS_SLUG_IDX !== -1 && process.argv[NEWS_SLUG_IDX + 1]
+    ? process.argv[NEWS_SLUG_IDX + 1].trim()
+    : "";
 const MAX_POSTS = Math.max(1, Math.min(3, Number(process.env.THREADS_MAX_POSTS || "2")));
 
 const THREADS_USER_ID = (process.env.THREADS_USER_ID || "").trim();
@@ -170,6 +179,156 @@ function buildReplyText(job, utmUrl) {
   return text.length <= 495 ? text : `${text.slice(0, 492).trimEnd()}…`;
 }
 
+function parseMarkdownFrontmatter(filePath) {
+  const raw = fs.readFileSync(filePath, "utf8");
+  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!match) return null;
+  const meta = {};
+  for (const line of match[1].split(/\r?\n/)) {
+    const kv = line.match(/^([a-zA-Z0-9_]+):\s*(.*)$/);
+    if (!kv) continue;
+    let val = kv[2].trim();
+    if (
+      (val.startsWith('"') && val.endsWith('"')) ||
+      (val.startsWith("'") && val.endsWith("'"))
+    ) {
+      val = val.slice(1, -1);
+    }
+    meta[kv[1]] = val;
+  }
+  const fallbackSlug = path.basename(filePath, ".md");
+  return {
+    slug: meta.slug || fallbackSlug,
+    title: meta.title || "",
+    excerpt: meta.excerpt || "",
+    category: meta.category || "Berita",
+    published_at: meta.published_at || "",
+    url: `${SITE_ORIGIN}/berita/${meta.slug || fallbackSlug}/`,
+  };
+}
+
+function loadAddedNewsFromGit() {
+  try {
+    const out = execSync(
+      "git diff-tree --no-commit-id --name-only --diff-filter=A -r HEAD",
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }
+    );
+    const files = out
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter((s) => s.startsWith("src/content/news/") && s.endsWith(".md"));
+    const items = [];
+    for (const rel of files) {
+      const abs = path.resolve(process.cwd(), rel);
+      if (fs.existsSync(abs)) {
+        const parsed = parseMarkdownFrontmatter(abs);
+        if (parsed && parsed.title) items.push(parsed);
+      }
+    }
+    return items;
+  } catch {
+    return [];
+  }
+}
+
+function loadNewsBySlug(slug) {
+  const cleanSlug = slug.replace(/\.md$/, "").replace(/[^a-zA-Z0-9_-]/g, "");
+  const filePath = path.join(NEWS_DIR, `${cleanSlug}.md`);
+  if (!fs.existsSync(filePath)) return [];
+  const parsed = parseMarkdownFrontmatter(filePath);
+  return parsed && parsed.title ? [parsed] : [];
+}
+
+function loadLatestNewsMarkdown(limit = 1) {
+  if (!fs.existsSync(NEWS_DIR)) return [];
+  const files = fs
+    .readdirSync(NEWS_DIR)
+    .filter((f) => f.endsWith(".md"))
+    .map((f) => parseMarkdownFrontmatter(path.join(NEWS_DIR, f)))
+    .filter((item) => item && item.title)
+    .sort((a, b) => String(b.published_at || "").localeCompare(String(a.published_at || "")));
+  return files.slice(0, limit);
+}
+
+function pickNewsTopicTag(news) {
+  const hay = `${news.category || ""} ${news.title || ""} ${news.excerpt || ""}`.toLowerCase();
+  if (/\b(umk|ump|gaji|upah|kawasan industri|cikarang|karawang)\b/.test(hay)) return "Info Loker";
+  if (/\b(umkm|cuan|usaha|bisnis|ekonomi)\b/.test(hay)) return "Berita Ekonomi";
+  if (/\b(pajak|djp|pph|ppn|ptkp)\b/.test(hay)) return "Info Pajak";
+  return "Berita Terkini";
+}
+
+function buildNewsUtmUrl(news) {
+  const url = new URL(news.url || `${SITE_ORIGIN}/berita/${news.slug}/`);
+  url.searchParams.set("utm_source", "threads");
+  url.searchParams.set("utm_medium", "social");
+  url.searchParams.set("utm_campaign", "auto_berita");
+  return url.toString();
+}
+
+function buildNewsMainPostText(news) {
+  const category = cleanText(news.category || "Berita", 25).toUpperCase();
+  const title = cleanText(news.title, 130);
+  const excerpt = cleanText(news.excerpt, 240);
+
+  const lines = [
+    `BERITA ${category} — Info Loker Kita`,
+    "",
+    title,
+  ];
+  if (excerpt) {
+    lines.push("", excerpt);
+  }
+  lines.push("", "Baca ulasan lengkap dan rincian datanya: cek Reply.");
+
+  const text = lines.join("\n");
+  return text.length <= 495 ? text : `${text.slice(0, 492).trimEnd()}…`;
+}
+
+function buildNewsReplyText(utmUrl) {
+  const text = [
+    "Baca berita selengkapnya di Info Loker Kita:",
+    utmUrl,
+  ].join("\n");
+  return text.length <= 495 ? text : `${text.slice(0, 492).trimEnd()}…`;
+}
+
+async function postNewsWithReply(news) {
+  const mainText = buildNewsMainPostText(news);
+  const topicTag = pickNewsTopicTag(news);
+  const utmUrl = buildNewsUtmUrl(news);
+  const replyText = buildNewsReplyText(utmUrl);
+
+  if (DRY_RUN) {
+    console.log("========================================");
+    console.log(`[DRY RUN NEWS] Topic Tag: ${topicTag}`);
+    console.log("--- POST UTAMA (tanpa link) ---");
+    console.log(mainText);
+    console.log("--- REPLY PERTAMA (link ber-UTM) ---");
+    console.log(replyText);
+    console.log("========================================");
+    return;
+  }
+
+  const mainContainerId = await createThreadsContainer({
+    text: mainText,
+    topic_tag: topicTag,
+  });
+  await sleep(3000);
+  const mainPostId = await publishThreadsContainer(mainContainerId);
+  console.log(`[post-threads] Published news main post ${mainPostId} for ${news.slug}`);
+
+  await sleep(4000);
+  const replyContainerId = await createThreadsContainer({
+    text: replyText,
+    reply_to_id: mainPostId,
+    link_attachment: utmUrl,
+  });
+  await sleep(3000);
+  const replyPostId = await publishThreadsContainer(replyContainerId);
+  console.log(`[post-threads] Published news reply ${replyPostId} with link ${utmUrl}`);
+}
+
 async function loadJobsFromQueue() {
   if (!fs.existsSync(QUEUE_FILE)) return [];
   try {
@@ -308,6 +467,42 @@ async function postJobWithReply(job) {
 }
 
 async function main() {
+  const isNewsMode = MODE_NEWS_DIFF || MODE_LATEST_NEWS || Boolean(NEWS_SLUG_ARG);
+
+  if (isNewsMode) {
+    let newsList = [];
+    if (NEWS_SLUG_ARG && NEWS_SLUG_ARG.toLowerCase() !== "latest") {
+      newsList = loadNewsBySlug(NEWS_SLUG_ARG);
+    } else if (MODE_LATEST_NEWS || NEWS_SLUG_ARG.toLowerCase() === "latest") {
+      newsList = loadLatestNewsMarkdown(1);
+    } else {
+      newsList = loadAddedNewsFromGit();
+    }
+
+    if (newsList.length === 0) {
+      console.log("[post-threads] No new news article to post to Threads. Skipping.");
+      return;
+    }
+
+    if (!DRY_RUN && (!THREADS_USER_ID || !THREADS_ACCESS_TOKEN)) {
+      console.log(
+        "[post-threads] Skipping live news publish: THREADS_USER_ID or THREADS_ACCESS_TOKEN secret is not configured."
+      );
+      return;
+    }
+
+    const selectedNews = newsList.slice(0, 1);
+    console.log(`[post-threads] Processing ${selectedNews.length} news article(s) (dryRun=${DRY_RUN})...`);
+    for (const item of selectedNews) {
+      try {
+        await postNewsWithReply(item);
+      } catch (err) {
+        console.error(`[post-threads] Failed for news ${item.slug}:`, err.message);
+      }
+    }
+    return;
+  }
+
   let jobs = USE_LATEST ? await loadLatestJobsFromSupabase(MAX_POSTS) : await loadJobsFromQueue();
   if (jobs.length === 0 && DRY_RUN) {
     jobs = await loadLatestJobsFromSupabase(MAX_POSTS);

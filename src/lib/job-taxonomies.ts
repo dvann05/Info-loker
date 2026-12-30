@@ -122,6 +122,33 @@ export const CITY_GUIDES: Record<string, CityGuideDef> = {
       },
     ],
   },
+  "jakarta-pusat": {
+    heading: "Panduan Melamar Kerja di Jakarta Pusat",
+    intro:
+      "Jakarta Pusat adalah jantung perkantoran, pemerintahan, perbankan, perhotelan, serta pusat event dan MICE (kawasan Senayan/GBK dan Kemayoran) dengan kebutuhan tenaga kerja rutin di bidang administrasi, layanan pelanggan, hospitality, ritel, dan operasional kantor.",
+    highlights: [
+      { label: "UMP DKI Jakarta 2027", value: "Rp6.136.941 (Kepgub DKI Jakarta No. 1270 Tahun 2026)" },
+      { label: "Koridor Bisnis & Event", value: "Thamrin, Sudirman, Senayan (GBK), Menteng, Kemayoran, Gambir" },
+      { label: "Sektor Dominan", value: "Perbankan, Perhotelan & MICE, Administrasi, Ritel & F&B" },
+    ],
+    faqs: [
+      {
+        question: "Berapa UMP DKI Jakarta (Jakarta Pusat) tahun 2027?",
+        answer:
+          "Berdasarkan Keputusan Gubernur DKI Jakarta Nomor 1270 Tahun 2026, UMP DKI Jakarta tahun 2027 ditetapkan sebesar Rp6.136.941 per bulan (naik 7,10% dari Rp5.729.876 pada 2026) dan berlaku penuh untuk seluruh wilayah Jakarta Pusat.",
+      },
+      {
+        question: "Bidang pekerjaan apa yang paling banyak dibuka di Jakarta Pusat?",
+        answer:
+          "Lowongan di Jakarta Pusat banyak berasal dari sektor perbankan dan keuangan (Thamrin–Sudirman), perhotelan, F&B, dan penyelenggaraan acara/MICE (Senayan & Kemayoran), serta ritel modern dan administrasi perkantoran.",
+      },
+      {
+        question: "Apakah melamar lowongan kerja Jakarta Pusat di Info Loker Kita gratis?",
+        answer:
+          "Ya, seluruh lowongan di Info Loker Kita ditautkan langsung ke kanal rekrutmen resmi perusahaan atau Karirhub Kemnaker tanpa pungutan biaya pendaftaran, tes, maupun uang jaminan.",
+      },
+    ],
+  },
   "jakarta-selatan": {
     heading: "Panduan Melamar Kerja di Jakarta Selatan",
     intro:
