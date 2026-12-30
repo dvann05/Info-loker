@@ -81,12 +81,59 @@ function buildUtmUrl(job) {
   return url.toString();
 }
 
+const PRESERVE_ACRONYMS = new Set([
+  "PT", "CV", "TBK", "BUMN", "IT", "HR", "HRD", "QC", "QA", "PPIC", "CNC", "PLC",
+  "B2B", "B2C", "F&B", "SPG", "SPB", "UI", "UX", "SEO", "SEM", "K3", "HSE", "CS",
+  "GA", "PR", "R&D", "ERP", "SAP", "SQL", "API", "SMA", "SMK", "D3", "S1", "S2",
+  "DKI", "SCBD", "EJIP", "KIIC", "MM2100", "GIIC", "BIC", "CCTV", "HVAC", "PIC",
+]);
+
+function normalizeJobTitle(raw, maxLen = 85) {
+  const cleaned = cleanText(raw, maxLen);
+  if (!cleaned) return "";
+  const letters = cleaned.replace(/[^A-Za-z]/g, "");
+  const isMostlyUpper =
+    letters.length >= 6 &&
+    letters.replace(/[^A-Z]/g, "").length / letters.length >= 0.85;
+  if (!isMostlyUpper) return cleaned;
+
+  return cleaned
+    .toLowerCase()
+    .replace(/\b([a-z0-9&]+)\b/gi, (word) => {
+      const upper = word.toUpperCase();
+      if (PRESERVE_ACRONYMS.has(upper)) {
+        return upper === "TBK" ? "Tbk" : upper;
+      }
+      if (/^(dan|di|ke|dari|untuk|atau|yang)$/i.test(word)) {
+        return word.toLowerCase();
+      }
+      return word.charAt(0).toUpperCase() + word.slice(1);
+    })
+    .replace(/^[a-z]/, (ch) => ch.toUpperCase());
+}
+
+function formatSalaryIdr(minVal, maxVal) {
+  const min = Number(minVal);
+  const max = Number(maxVal);
+  const validMin = Number.isFinite(min) && min >= 500_000 ? Math.round(min) : null;
+  const validMax = Number.isFinite(max) && max >= 500_000 ? Math.round(max) : null;
+  if (!validMin && !validMax) return "";
+  const fmt = (n) => `Rp${n.toLocaleString("id-ID")}`;
+  if (validMin && validMax && validMin !== validMax) {
+    const low = Math.min(validMin, validMax);
+    const high = Math.max(validMin, validMax);
+    return `${fmt(low)} – ${fmt(high)}/bulan`;
+  }
+  return `${fmt(validMin || validMax)}/bulan`;
+}
+
 function buildMainPostText(job) {
-  const title = cleanText(job.title, 85);
+  const title = normalizeJobTitle(job.title, 85);
   const company = cleanText(job.company_name, 80);
   const location = cleanText(job.city || job.location || "Indonesia", 65);
   const education = cleanText(job.education || "SMA/SMK – S1", 55);
   const empType = cleanText(job.employment_type || "Full-time", 35);
+  const salaryText = formatSalaryIdr(job.salary_min, job.salary_max);
   const deadlineText = formatDeadlineId(job.deadline);
 
   const lines = [
@@ -97,6 +144,9 @@ function buildMainPostText(job) {
     `Pendidikan: ${education}`,
     `Tipe Kerja: ${empType}`,
   ];
+  if (salaryText) {
+    lines.push(`Gaji: ${salaryText}`);
+  }
   if (deadlineText) {
     lines.push(`Batas Lamar: ${deadlineText}`);
   }
@@ -155,7 +205,7 @@ async function loadLatestJobsFromSupabase(limit = 2) {
 async function fetchLatestSupabase(url, key, limit) {
   const todayWib = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
   const endpoint =
-    `${url}/rest/v1/jobs?select=slug,title,company_name,location,city,province,education,employment_type,deadline` +
+    `${url}/rest/v1/jobs?select=slug,title,company_name,location,city,province,education,employment_type,salary_min,salary_max,deadline` +
     `&status=eq.published&deadline=gte.${encodeURIComponent(todayWib)}` +
     `&order=published_at.desc&limit=${limit}`;
 

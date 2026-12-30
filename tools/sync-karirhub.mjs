@@ -482,6 +482,8 @@ function writeThreadsQueue(rows) {
     province: row.province,
     education: row.education,
     employment_type: row.employment_type,
+    salary_min: row.salary_min ?? null,
+    salary_max: row.salary_max ?? null,
     deadline: row.deadline,
     url: `${SITE_ORIGIN}/lowongan/${row.slug}/`,
   }));
