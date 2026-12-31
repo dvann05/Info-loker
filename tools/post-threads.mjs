@@ -314,18 +314,10 @@ async function postNewsWithReply(news) {
     text: mainText,
     topic_tag: topicTag,
   });
-  await sleep(3000);
-  const mainPostId = await publishThreadsContainer(mainContainerId);
+  const mainPostId = await publishContainerWithWait(mainContainerId, "news main");
   console.log(`[post-threads] Published news main post ${mainPostId} for ${news.slug}`);
 
-  await sleep(4000);
-  const replyContainerId = await createThreadsContainer({
-    text: replyText,
-    reply_to_id: mainPostId,
-    link_attachment: utmUrl,
-  });
-  await sleep(3000);
-  const replyPostId = await publishThreadsContainer(replyContainerId);
+  const replyPostId = await publishReplyRobust(mainPostId, replyText, utmUrl, `news:${news.slug}`);
   console.log(`[post-threads] Published news reply ${replyPostId} with link ${utmUrl}`);
 }
 
@@ -428,6 +420,130 @@ async function publishThreadsContainer(creationId) {
   return data.id;
 }
 
+async function getThreadsContainerStatus(containerId) {
+  const url = new URL(`${THREADS_API_BASE}/${encodeURIComponent(containerId)}`);
+  url.searchParams.set("fields", "status,error_message");
+  url.searchParams.set("access_token", THREADS_ACCESS_TOKEN);
+
+  const res = await fetch(url.toString(), { method: "GET" });
+  const text = await res.text();
+  if (!res.ok) {
+    throw new Error(`Threads status check failed (${res.status}): ${text.slice(0, 300)}`);
+  }
+  return JSON.parse(text);
+}
+
+async function waitForContainerReady(containerId, label = "container", maxAttempts = 12, intervalMs = 3000) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    await sleep(intervalMs);
+    try {
+      const info = await getThreadsContainerStatus(containerId);
+      const status = String(info.status || "").toUpperCase();
+      if (status === "FINISHED" || status === "PUBLISHED") {
+        return status;
+      }
+      if (status === "ERROR" || status === "EXPIRED") {
+        throw new Error(
+          `Threads ${label} container ${containerId} failed (${status}): ${info.error_message || "unknown error"}`
+        );
+      }
+      if (attempt === 1 || attempt % 3 === 0) {
+        console.log(`[post-threads] Waiting for ${label} container ${containerId} (status=${status || "UNKNOWN"}, attempt ${attempt}/${maxAttempts})...`);
+      }
+    } catch (err) {
+      if (/failed \((ERROR|EXPIRED)\)/.test(err.message)) {
+        throw err;
+      }
+      console.warn(`[post-threads] Status poll warning for ${label} (${attempt}/${maxAttempts}): ${err.message}`);
+    }
+  }
+  throw new Error(`Threads ${label} container ${containerId} timed out waiting for FINISHED status`);
+}
+
+async function publishContainerWithWait(containerId, label = "post") {
+  const status = await waitForContainerReady(containerId, label);
+  if (status === "PUBLISHED") {
+    return containerId;
+  }
+  let lastErr;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      return await publishThreadsContainer(containerId);
+    } catch (err) {
+      lastErr = err;
+      console.warn(`[post-threads] Publish attempt ${attempt}/3 failed for ${label}: ${err.message}`);
+      if (attempt < 3) {
+        await sleep(4000);
+      }
+    }
+  }
+  throw lastErr;
+}
+
+function isPermissionError(err) {
+  const msg = String(err?.message || "");
+  return /permission|not authorized|threads_manage_replies|"code":\s*(10|190|200)\b/i.test(msg);
+}
+
+async function createReplyContainerWithRetry(params, label) {
+  let lastErr;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      return await createThreadsContainer(params);
+    } catch (err) {
+      lastErr = err;
+      if (isPermissionError(err)) {
+        throw err;
+      }
+      console.warn(`[post-threads] Create reply container attempt ${attempt}/3 failed (${label}): ${err.message}`);
+      if (attempt < 3) {
+        await sleep(5000);
+      }
+    }
+  }
+  throw lastErr;
+}
+
+async function publishReplyRobust(mainPostId, replyText, utmUrl, label) {
+  // Give Meta Threads enough time to index the newly published parent post
+  await sleep(6000);
+  const parentId = String(mainPostId);
+
+  // Attempt 1: Reply with explicit link_attachment for rich OG preview card
+  try {
+    const replyContainerId = await createReplyContainerWithRetry(
+      {
+        text: replyText,
+        reply_to_id: parentId,
+        link_attachment: utmUrl,
+      },
+      `${label}:with-link-attachment`
+    );
+    return await publishContainerWithWait(replyContainerId, `${label} reply`);
+  } catch (err) {
+    if (isPermissionError(err)) {
+      console.error(
+        "[post-threads] HINT: Reply ditolak karena izin token. Pastikan token Meta Threads memiliki scope threads_basic, threads_content_publish, dan threads_manage_replies."
+      );
+      throw err;
+    }
+    console.warn(
+      `[post-threads] Reply with link_attachment failed for ${label} (${err.message}). Retrying plain text reply without link_attachment...`
+    );
+  }
+
+  // Attempt 2 (Fallback): Plain text reply (URL is already inside replyText)
+  await sleep(3000);
+  const fallbackContainerId = await createReplyContainerWithRetry(
+    {
+      text: replyText,
+      reply_to_id: parentId,
+    },
+    `${label}:plain-fallback`
+  );
+  return await publishContainerWithWait(fallbackContainerId, `${label} reply fallback`);
+}
+
 async function postJobWithReply(job) {
   const mainText = buildMainPostText(job);
   const topicTag = pickTopicTag(job);
@@ -450,19 +566,11 @@ async function postJobWithReply(job) {
     text: mainText,
     topic_tag: topicTag,
   });
-  await sleep(3000);
-  const mainPostId = await publishThreadsContainer(mainContainerId);
+  const mainPostId = await publishContainerWithWait(mainContainerId, `job:${job.slug} main`);
   console.log(`[post-threads] Published main post ${mainPostId} for ${job.slug}`);
 
-  // 2. Wait briefly then reply with UTM link attachment
-  await sleep(4000);
-  const replyContainerId = await createThreadsContainer({
-    text: replyText,
-    reply_to_id: mainPostId,
-    link_attachment: utmUrl,
-  });
-  await sleep(3000);
-  const replyPostId = await publishThreadsContainer(replyContainerId);
+  // 2. Wait for parent indexing, poll status until FINISHED, with fallback without link_attachment
+  const replyPostId = await publishReplyRobust(mainPostId, replyText, utmUrl, `job:${job.slug}`);
   console.log(`[post-threads] Published reply ${replyPostId} with link ${utmUrl}`);
 }
 
