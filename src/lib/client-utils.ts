@@ -78,7 +78,53 @@ const LOCAL_WEBP_REWRITES: Record<string, string> = {
 export const ALLOWED_LOGO_HOSTS = new Set([
   "kemnaker-assets.oss-accelerate.aliyuncs.com",
   "karirhub.kemnaker.go.id",
+  "api-wlkp.kemnaker.go.id",
+  "wlkp-assets.kemnaker.go.id",
 ]);
+
+const LEGAL_ENTITY_PREFIXES = new Set([
+  "PT",
+  "CV",
+  "UD",
+  "PD",
+  "FA",
+  "PERUM",
+  "YAYASAN",
+  "KOPERASI",
+]);
+
+export function getCompanyInitials(companyName: string | null | undefined): string {
+  const cleaned = decodeHtmlEntities(companyName || "")
+    .replace(/[()[\].,/&+_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!cleaned) return "PT";
+
+  const words = cleaned.split(" ").filter(Boolean);
+  const meaningful = words.filter((w) => !LEGAL_ENTITY_PREFIXES.has(w.toUpperCase()));
+  const source = meaningful.length > 0 ? meaningful : words;
+
+  if (source.length === 1) {
+    const letters = source[0].replace(/[^a-zA-Z0-9]/g, "");
+    return (letters.slice(0, 2) || "PT").toUpperCase();
+  }
+
+  return source
+    .slice(0, 2)
+    .map((w) => w.replace(/[^a-zA-Z0-9]/g, "")[0] || "")
+    .join("")
+    .toUpperCase() || "PT";
+}
+
+export function getCompanyLogoTone(companyName: string | null | undefined): number {
+  const key = decodeHtmlEntities(companyName || "PT").trim().toLowerCase();
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return hash % 6;
+}
 
 export function resolveCompanyLogo(
   logoUrl: string | null | undefined

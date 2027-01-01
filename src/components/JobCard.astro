@@ -1,6 +1,13 @@
 ---
 import Icon from "./Icon.astro";
-import { decodeHtmlEntities, formatJakartaDate, getJobDetailPath, resolveCompanyLogo } from "../lib/seo";
+import {
+  decodeHtmlEntities,
+  formatJakartaDate,
+  getCompanyInitials,
+  getCompanyLogoTone,
+  getJobDetailPath,
+  resolveCompanyLogo,
+} from "../lib/seo";
 
 interface Props {
   job: {
@@ -30,20 +37,18 @@ const cleanDesc = decodeHtmlEntities(job.description || "")
   .replace(/\n{3,}/g, "\n\n")
   .trim();
 const snippet = cleanDesc.length > 135 ? `${cleanDesc.slice(0, 135).trimEnd()}…` : cleanDesc;
-const initials = (decodedCompany || "PT")
-  .split(/\s+/)
-  .filter(Boolean)
-  .slice(0, 2)
-  .map((w) => w[0])
-  .join("")
-  .toUpperCase();
+const initials = getCompanyInitials(decodedCompany);
+const logoTone = getCompanyLogoTone(decodedCompany);
 const detailPath = getJobDetailPath(job.slug);
 const logoSrc = resolveCompanyLogo(job.company_logo);
 ---
 
 <article class="job-card">
   <div class="job-company">
-    <div class="company-logo">
+    <div
+      class:list={["company-logo", { "is-fallback": !logoSrc }]}
+      data-logo-tone={!logoSrc ? String(logoTone) : undefined}
+    >
       {logoSrc ? (
         <img
           src={logoSrc}
@@ -53,9 +58,10 @@ const logoSrc = resolveCompanyLogo(job.company_logo);
           loading="lazy"
           decoding="async"
           data-initials={initials}
+          data-tone={String(logoTone)}
         />
       ) : (
-        initials
+        <span class="logo-monogram" aria-hidden="true">{initials}</span>
       )}
     </div>
     <div class="job-company-text">

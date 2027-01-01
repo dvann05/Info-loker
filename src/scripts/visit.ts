@@ -93,6 +93,40 @@ if (scrollTopBtn) {
   });
 }
 
+const applyCompanyLogoFallback = (img: HTMLImageElement) => {
+  const box = img.closest(".company-logo, .detail-logo");
+  if (!box) return;
+  const initials = (img.dataset.initials || "PT").trim() || "PT";
+  const tone = img.dataset.tone || "0";
+  box.classList.add("is-fallback");
+  box.setAttribute("data-logo-tone", tone);
+  const badge = document.createElement("span");
+  badge.className = "logo-monogram";
+  badge.setAttribute("aria-hidden", "true");
+  badge.textContent = initials;
+  img.replaceWith(badge);
+};
+
+const initCompanyLogoFallbacks = () => {
+  const selector = ".company-logo img, .detail-logo img";
+  for (const img of document.querySelectorAll<HTMLImageElement>(selector)) {
+    if (img.complete && img.naturalWidth === 0) {
+      applyCompanyLogoFallback(img);
+    }
+  }
+  document.addEventListener(
+    "error",
+    (e) => {
+      const target = e.target;
+      if (target instanceof HTMLImageElement && target.matches(selector)) {
+        applyCompanyLogoFallback(target);
+      }
+    },
+    true
+  );
+};
+
+initCompanyLogoFallbacks();
 initJobBookmarks();
 
 const loadAdSense = () => {

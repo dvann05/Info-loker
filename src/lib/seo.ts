@@ -6,6 +6,8 @@ import {
   decodeHtmlEntities,
   getJobDetailPath,
   getNewsDetailPath,
+  getCompanyInitials,
+  getCompanyLogoTone,
   resolveCompanyLogo,
   resolveNewsThumbnail,
 } from "./client-utils";
@@ -18,6 +20,8 @@ export {
   decodeHtmlEntities,
   getJobDetailPath,
   getNewsDetailPath,
+  getCompanyInitials,
+  getCompanyLogoTone,
   resolveCompanyLogo,
   resolveNewsThumbnail,
 };

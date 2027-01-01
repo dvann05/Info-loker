@@ -41,6 +41,8 @@ import SiteFooter from "../../components/SiteFooter.astro";
       SITE_URL,
       decodeHtmlEntities,
       formatJakartaDate,
+      getCompanyInitials,
+      getCompanyLogoTone,
       getJakartaToday,
       getJobDetailPath,
       resolveCompanyLogo,
@@ -119,13 +121,19 @@ import SiteFooter from "../../components/SiteFooter.astro";
       const logo = document.createElement("div");
       logo.className = "company-logo";
 
-      const initials = (decodedCompany || "PT")
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((word: string) => word[0])
-        .join("")
-        .toUpperCase();
+      const initials = getCompanyInitials(decodedCompany);
+      const logoTone = String(getCompanyLogoTone(decodedCompany));
+      const setDetailFallback = () => {
+        logo.classList.add("is-fallback");
+        logo.setAttribute("data-logo-tone", logoTone);
+        logo.replaceChildren();
+        const monogram = document.createElement("span");
+        monogram.className = "logo-monogram";
+        monogram.setAttribute("aria-hidden", "true");
+        monogram.textContent = initials;
+        logo.append(monogram);
+        logo.setAttribute("aria-label", `Inisial perusahaan ${decodedCompany}`);
+      };
 
       const detailLogoSrc = resolveCompanyLogo(job.company_logo);
       if (detailLogoSrc) {
@@ -135,15 +143,13 @@ import SiteFooter from "../../components/SiteFooter.astro";
         image.height = 44;
         image.loading = "lazy";
         image.decoding = "async";
+        image.dataset.initials = initials;
+        image.dataset.tone = logoTone;
         image.src = detailLogoSrc;
-        image.addEventListener("error", () => {
-          logo.replaceChildren();
-          logo.textContent = initials;
-          logo.setAttribute("aria-label", `Inisial perusahaan ${decodedCompany}`);
-        }, { once: true });
+        image.addEventListener("error", setDetailFallback, { once: true });
         logo.append(image);
       } else {
-        logo.textContent = initials;
+        setDetailFallback();
       }
 
       const companyName = document.createElement("h2");
@@ -319,35 +325,39 @@ import SiteFooter from "../../components/SiteFooter.astro";
         const company = document.createElement("div");
         company.className = "job-company";
 
+        const simCompany = decodeHtmlEntities(simJob.company_name || "Perusahaan tidak diketahui");
         const logo = document.createElement("div");
         logo.className = "company-logo";
 
-        const initials = (simJob.company_name || "PT")
-          .split(/\s+/)
-          .filter(Boolean)
-          .slice(0, 2)
-          .map((word: string) => word[0])
-          .join("")
-          .toUpperCase();
+        const initials = getCompanyInitials(simCompany);
+        const logoTone = String(getCompanyLogoTone(simCompany));
+        const setSimFallback = () => {
+          logo.classList.add("is-fallback");
+          logo.setAttribute("data-logo-tone", logoTone);
+          logo.replaceChildren();
+          const monogram = document.createElement("span");
+          monogram.className = "logo-monogram";
+          monogram.setAttribute("aria-hidden", "true");
+          monogram.textContent = initials;
+          logo.append(monogram);
+        };
 
         const simLogoSrc = resolveCompanyLogo(simJob.company_logo);
         if (simLogoSrc) {
           const image = document.createElement("img");
-          image.alt = `Logo ${simJob.company_name}`;
+          image.alt = `Logo ${simCompany}`;
           image.width = 44;
           image.height = 44;
           image.loading = "lazy";
+          image.dataset.initials = initials;
+          image.dataset.tone = logoTone;
           image.src = simLogoSrc;
-          image.onerror = () => {
-            logo.replaceChildren();
-            logo.textContent = initials;
-          };
+          image.addEventListener("error", setSimFallback, { once: true });
           logo.append(image);
         } else {
-          logo.textContent = initials;
+          setSimFallback();
         }
 
-        const simCompany = decodeHtmlEntities(simJob.company_name || "Perusahaan tidak diketahui");
         const compName = document.createElement("span");
         compName.textContent = simCompany;
         company.append(logo, compName);

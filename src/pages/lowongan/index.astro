@@ -5,6 +5,7 @@ import SiteFooter from "../../components/SiteFooter.astro";
 import JobCard from "../../components/JobCard.astro";
 import { supabase } from "../../lib/supabase";
 import { getJakartaToday } from "../../lib/seo";
+import { sanitizeBrokenLogos } from "../../lib/job-taxonomies";
 
 const PAGE_SIZE = 18;
 const todayWib = getJakartaToday();
@@ -37,7 +38,7 @@ try {
     .order("published_at", { ascending: false })
     .order("slug", { ascending: true })
     .range(0, PAGE_SIZE - 1);
-  initialJobs = (data ?? []).filter((j) => Boolean(j.slug));
+  initialJobs = await sanitizeBrokenLogos((data ?? []).filter((j) => Boolean(j.slug)));
   initialTotal = count ?? initialJobs.length;
 } catch {
   initialJobs = [];
@@ -191,7 +192,15 @@ const quickCategories = [
 
   <script>
     import { querySupabaseRest } from "../../lib/supabase-rest";
-    import { decodeHtmlEntities, formatJakartaDate, getJakartaToday, getJobDetailPath, resolveCompanyLogo } from "../../lib/client-utils";
+    import {
+      decodeHtmlEntities,
+      formatJakartaDate,
+      getCompanyInitials,
+      getCompanyLogoTone,
+      getJakartaToday,
+      getJobDetailPath,
+      resolveCompanyLogo,
+    } from "../../lib/client-utils";
     import { setupLocationFilters } from "../../scripts/location-filter";
     import { getSavedJobs, syncBookmarkButtons } from "../../scripts/bookmarks";
 
@@ -375,13 +384,19 @@ const quickCategories = [
         const logo = document.createElement("div");
         logo.className = "company-logo";
 
-        const initials = (decodedCompany || "PT")
-          .split(/\s+/)
-          .filter(Boolean)
-          .slice(0, 2)
-          .map((word) => word[0])
-          .join("")
-          .toUpperCase();
+        const initials = getCompanyInitials(decodedCompany);
+        const logoTone = String(getCompanyLogoTone(decodedCompany));
+
+        const setFallbackLogo = () => {
+          logo.classList.add("is-fallback");
+          logo.setAttribute("data-logo-tone", logoTone);
+          logo.replaceChildren();
+          const monogram = document.createElement("span");
+          monogram.className = "logo-monogram";
+          monogram.setAttribute("aria-hidden", "true");
+          monogram.textContent = initials;
+          logo.append(monogram);
+        };
 
         const logoSrc = resolveCompanyLogo(job.company_logo);
         if (logoSrc) {
@@ -391,13 +406,13 @@ const quickCategories = [
           image.height = 42;
           image.loading = "lazy";
           image.decoding = "async";
+          image.dataset.initials = initials;
+          image.dataset.tone = logoTone;
           image.src = logoSrc;
-          image.addEventListener("error", () => {
-            logo.textContent = initials;
-          }, { once: true });
+          image.addEventListener("error", setFallbackLogo, { once: true });
           logo.append(image);
         } else {
-          logo.textContent = initials;
+          setFallbackLogo();
         }
 
         const companyText = document.createElement("div");

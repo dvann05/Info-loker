@@ -16,6 +16,8 @@ interface WorkerExecutionContext {
 const ALLOWED_LOGO_HOSTS = new Set([
   "kemnaker-assets.oss-accelerate.aliyuncs.com",
   "karirhub.kemnaker.go.id",
+  "api-wlkp.kemnaker.go.id",
+  "wlkp-assets.kemnaker.go.id",
 ]);
 
 const MAX_LOGO_BYTES = 2 * 1024 * 1024;

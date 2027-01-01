@@ -529,7 +529,9 @@ async function isImageUrlReachable(url: string): Promise<boolean> {
   }
 }
 
-async function sanitizeBrokenLogos(jobs: ActiveJobRow[]): Promise<ActiveJobRow[]> {
+export async function sanitizeBrokenLogos<T extends { company_logo?: string | null }>(
+  jobs: T[]
+): Promise<T[]> {
   const uniqueUrls = Array.from(
     new Set(
       jobs

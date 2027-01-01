@@ -13,11 +13,14 @@ import {
   fetchAllSupabaseRows,
   formatJakartaDate,
   formatSeoTitle,
+  getCompanyInitials,
+  getCompanyLogoTone,
   getJakartaToday,
   getJobDetailPath,
   resolveCompanyLogo,
   serializeJsonLd,
 } from "../../lib/seo";
+import { sanitizeBrokenLogos } from "../../lib/job-taxonomies";
 
 export const prerender = true;
 
@@ -41,12 +44,14 @@ export async function getStaticPaths() {
   );
 
   const seen = new Set<string>();
-  const uniqueJobs = data.filter((job) => {
-    const slug = (job.slug || "").trim();
-    if (!slug || seen.has(slug)) return false;
-    seen.add(slug);
-    return true;
-  });
+  const uniqueJobs = await sanitizeBrokenLogos(
+    data.filter((job) => {
+      const slug = (job.slug || "").trim();
+      if (!slug || seen.has(slug)) return false;
+      seen.add(slug);
+      return true;
+    })
+  );
 
   return uniqueJobs.map((job, idx) => {
     const relatedJobs: Array<{
@@ -145,13 +150,9 @@ const salaryText = hasSalary
       job.salary_min != null && job.salary_max != null ? " – " : ""
     }${job.salary_max != null ? `Rp${Number(job.salary_max).toLocaleString("id-ID")}` : ""}`
   : null;
-const initials = (decodedCompany || "PT")
-  .split(/\s+/)
-  .filter(Boolean)
-  .slice(0, 2)
-  .map((w: string) => w[0])
-  .join("")
-  .toUpperCase();
+const initials = getCompanyInitials(decodedCompany);
+const logoTone = getCompanyLogoTone(decodedCompany);
+const detailLogoSrc = resolveCompanyLogo(job.company_logo);
 ---
 
 <BaseLayout
@@ -181,18 +182,23 @@ const initials = (decodedCompany || "PT")
       <article class="detail-card">
         <div class="job-detail-header">
           <div class="detail-header-main">
-            <div class="detail-logo" id="detail-company-logo">
-              {resolveCompanyLogo(job.company_logo) ? (
+            <div
+              class:list={["detail-logo", { "is-fallback": !detailLogoSrc }]}
+              id="detail-company-logo"
+              data-logo-tone={!detailLogoSrc ? String(logoTone) : undefined}
+            >
+              {detailLogoSrc ? (
                 <img
-                  src={resolveCompanyLogo(job.company_logo)!}
+                  src={detailLogoSrc}
                   alt={`Logo ${decodedCompany}`}
                   width="56"
                   height="56"
                   loading="eager"
                   data-initials={initials}
+                  data-tone={String(logoTone)}
                 />
               ) : (
-                initials
+                <span class="logo-monogram" aria-hidden="true">{initials}</span>
               )}
             </div>
             <div>
@@ -372,18 +378,6 @@ const initials = (decodedCompany || "PT")
   <SiteFooter />
 
   <script>
-    const logoBox = document.querySelector("#detail-company-logo");
-    logoBox?.addEventListener(
-      "error",
-      (e) => {
-        const img = e.target;
-        if (img instanceof HTMLImageElement && img.dataset.initials) {
-          img.replaceWith(document.createTextNode(img.dataset.initials));
-        }
-      },
-      true
-    );
-
     const copyBtn = document.querySelector<HTMLButtonElement>("#job-share-copy-btn");
     copyBtn?.addEventListener("click", async () => {
       try {

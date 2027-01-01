@@ -5,6 +5,7 @@ import SiteFooter from "../components/SiteFooter.astro";
 import JobCard from "../components/JobCard.astro";
 import { supabase } from "../lib/supabase";
 import { getJakartaToday } from "../lib/seo";
+import { sanitizeBrokenLogos } from "../lib/job-taxonomies";
 
 const todayWib = getJakartaToday();
 let latestJobs: Array<{
@@ -34,7 +35,7 @@ try {
     .order("published_at", { ascending: false })
     .order("slug", { ascending: true })
     .limit(3);
-  latestJobs = (data ?? []).filter((j) => Boolean(j.slug));
+  latestJobs = await sanitizeBrokenLogos((data ?? []).filter((j) => Boolean(j.slug)));
 } catch {
   latestJobs = [];
 }

@@ -8,6 +8,7 @@ import {
   fetchAllSupabaseRows,
   getJakartaToday,
 } from "../../../lib/seo";
+import { sanitizeBrokenLogos } from "../../../lib/job-taxonomies";
 
 export const prerender = true;
 
@@ -45,12 +46,14 @@ export async function getStaticPaths() {
   );
 
   const seen = new Set<string>();
-  const uniqueJobs = rows.filter((job) => {
-    const slug = (job.slug || "").trim();
-    if (!slug || seen.has(slug)) return false;
-    seen.add(slug);
-    return true;
-  });
+  const uniqueJobs = await sanitizeBrokenLogos(
+    rows.filter((job) => {
+      const slug = (job.slug || "").trim();
+      if (!slug || seen.has(slug)) return false;
+      seen.add(slug);
+      return true;
+    })
+  );
 
   const totalJobs = uniqueJobs.length;
   const totalPages = Math.max(1, Math.ceil(totalJobs / PAGE_SIZE));
