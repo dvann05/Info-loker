@@ -47,7 +47,7 @@ Untuk menertibkan layanan tersebut, langkah konkret yang diterapkan pada 2027 me
 
 ## Layanan Gratis Tidak Hilang: KLG Diperluas dari 15 Jadi 21 Golongan
 
-Bagi masyarakat berpenghasilan rendah dan kelompok rentan, mobilitas gratis di jaringan Transjakarta dan Mikrotrans tetap terjamin melalui **Kartu Layanan Gratis (KLG)**. Memasuki tahun 2027, Pemprov DKI Jakarta memperluas daftar penerima manfaat dari sebelumnya 15 golongan menjadi **21 golongan**, antara lain:
+Bagi masyarakat berpenghasilan rendah dan kelompok rentan, mobilitas gratis di jaringan Transjakarta dan Mikrotrans tetap terjamin melalui **Kartu Layanan Gratis (KLG)** (baca panduan lengkap [cara daftar Kartu Layanan Gratis KLG 21 golongan DKI Jakarta 2027](/berita/cara-daftar-kartu-layanan-gratis-klg-21-golongan-dki-jakarta-2027/)). Memasuki tahun 2027, Pemprov DKI Jakarta memperluas daftar penerima manfaat dari sebelumnya 15 golongan menjadi **21 golongan**, antara lain:
 
 - Pemegang **KJP Plus** dan **KJMU**, serta pelajar/mahasiswa dari keluarga tidak mampu.
 - **Pencari kerja aktif** yang memenuhi ketentuan pendataan Pemprov DKI.
