@@ -40,7 +40,7 @@ const snippet = cleanDesc.length > 135 ? `${cleanDesc.slice(0, 135).trimEnd()}â€
 const initials = getCompanyInitials(decodedCompany);
 const logoTone = getCompanyLogoTone(decodedCompany);
 const detailPath = getJobDetailPath(job.slug);
-const logoSrc = resolveCompanyLogo(job.company_logo);
+const logoSrc = resolveCompanyLogo(job.company_logo, decodedCompany);
 ---
 
 <article class="job-card">

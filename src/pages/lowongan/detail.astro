@@ -135,7 +135,7 @@ import SiteFooter from "../../components/SiteFooter.astro";
         logo.setAttribute("aria-label", `Inisial perusahaan ${decodedCompany}`);
       };
 
-      const detailLogoSrc = resolveCompanyLogo(job.company_logo);
+      const detailLogoSrc = resolveCompanyLogo(job.company_logo, decodedCompany);
       if (detailLogoSrc) {
         const image = document.createElement("img");
         image.alt = `Logo ${decodedCompany}`;
@@ -342,7 +342,7 @@ import SiteFooter from "../../components/SiteFooter.astro";
           logo.append(monogram);
         };
 
-        const simLogoSrc = resolveCompanyLogo(simJob.company_logo);
+        const simLogoSrc = resolveCompanyLogo(simJob.company_logo, simCompany);
         if (simLogoSrc) {
           const image = document.createElement("img");
           image.alt = `Logo ${simCompany}`;

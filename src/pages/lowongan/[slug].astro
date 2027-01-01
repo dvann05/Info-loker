@@ -152,7 +152,7 @@ const salaryText = hasSalary
   : null;
 const initials = getCompanyInitials(decodedCompany);
 const logoTone = getCompanyLogoTone(decodedCompany);
-const detailLogoSrc = resolveCompanyLogo(job.company_logo);
+const detailLogoSrc = resolveCompanyLogo(job.company_logo, decodedCompany);
 ---
 
 <BaseLayout

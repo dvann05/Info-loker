@@ -398,7 +398,7 @@ const quickCategories = [
           logo.append(monogram);
         };
 
-        const logoSrc = resolveCompanyLogo(job.company_logo);
+        const logoSrc = resolveCompanyLogo(job.company_logo, decodedCompany);
         if (logoSrc) {
           const image = document.createElement("img");
           image.alt = `Logo ${decodedCompany}`;

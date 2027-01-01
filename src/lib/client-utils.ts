@@ -126,9 +126,32 @@ export function getCompanyLogoTone(companyName: string | null | undefined): numb
   return hash % 6;
 }
 
-export function resolveCompanyLogo(
-  logoUrl: string | null | undefined
+export const COMPANY_LOGO_OVERRIDES: Array<{ pattern: RegExp; path: string }> = [
+  { pattern: /\bbank tabungan negara\b|\bbtn\b/i, path: "/images/logos/btn.svg" },
+  { pattern: /\bhm sampoerna\b|\bsampoerna\b/i, path: "/images/logos/sampoerna.svg" },
+  { pattern: /\bdecathlon\b/i, path: "/images/logos/decathlon.svg" },
+  { pattern: /\bruangguru\b|\bruang raya indonesia\b/i, path: "/images/logos/ruangguru.svg" },
+  { pattern: /\bcharoen pokphand\b/i, path: "/images/logos/charoen-pokphand.svg" },
+];
+
+export function resolveLocalCompanyLogo(
+  companyName: string | null | undefined
 ): string | null {
+  const clean = decodeHtmlEntities(companyName || "").trim();
+  if (!clean) return null;
+  for (const entry of COMPANY_LOGO_OVERRIDES) {
+    if (entry.pattern.test(clean)) return entry.path;
+  }
+  return null;
+}
+
+export function resolveCompanyLogo(
+  logoUrl: string | null | undefined,
+  companyName?: string | null
+): string | null {
+  const localOverride = resolveLocalCompanyLogo(companyName);
+  if (localOverride) return localOverride;
+
   const trimmed = (logoUrl || "").trim();
   if (!trimmed) return null;
   if (trimmed.startsWith("/")) return trimmed;

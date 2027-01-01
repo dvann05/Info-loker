@@ -542,6 +542,29 @@ async function fetchExistingSlugs(slugs) {
   return existing;
 }
 
+async function verifyLogoUrl(url) {
+  const trimmed = String(url || "").trim();
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    const res = await fetch(trimmed, {
+      method: "HEAD",
+      redirect: "follow",
+      headers: { "User-Agent": USER_AGENT },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    const contentType = (res.headers.get("content-type") || "").toLowerCase();
+    if (res.ok && (!contentType || contentType.startsWith("image/"))) {
+      return trimmed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 async function upsertJobs(rows) {
   let saved = 0;
   for (let i = 0; i < rows.length; i += 20) {
@@ -726,6 +749,19 @@ async function main() {
     usedCompanies.add(compKey);
     readyRows.push({ row, score });
     if (readyRows.length >= remainingQuota) break;
+  }
+
+  // Validasi URL logo (HEAD) agar URL 404/non-image dari Karirhub tidak disimpan ke Supabase
+  for (const entry of readyRows) {
+    if (entry.row.company_logo) {
+      const validLogo = await verifyLogoUrl(entry.row.company_logo);
+      if (!validLogo) {
+        console.log(
+          `[sync-karirhub] Cleared broken/404 logo for ${entry.row.company_name}.`
+        );
+      }
+      entry.row.company_logo = validLogo;
+    }
   }
 
   console.log(

@@ -759,6 +759,13 @@ svg {
   padding: 4px;
 }
 
+.company-logo img[src^="/images/logos/"],
+.detail-logo img[src^="/images/logos/"] {
+  padding: 0;
+  background: transparent;
+  object-fit: cover;
+}
+
 .logo-monogram {
   display: inline-flex;
   align-items: center;
