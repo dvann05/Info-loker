@@ -134,13 +134,32 @@ export const COMPANY_LOGO_OVERRIDES: Array<{ pattern: RegExp; path: string }> = 
   { pattern: /\bcharoen pokphand\b/i, path: "/images/logos/charoen-pokphand.svg" },
 ];
 
+export const FALLBACK_LOCAL_LOGOS: Array<{ pattern: RegExp; path: string }> = [
+  { pattern: /\bastra\b/i, path: "/images/logos/astra.svg" },
+  { pattern: /\bmattel\b/i, path: "/images/logos/mattel.svg" },
+  { pattern: /\bhyundai\b/i, path: "/images/logos/hyundai.svg" },
+  { pattern: /\byamaha\b/i, path: "/images/logos/yamaha.svg" },
+  { pattern: /\bdenso\b/i, path: "/images/logos/denso.svg" },
+  { pattern: /\bhonda\b/i, path: "/images/logos/honda.svg" },
+  { pattern: /\btoyota\b/i, path: "/images/logos/toyota.svg" },
+  { pattern: /\bepson\b/i, path: "/images/logos/epson.svg" },
+  { pattern: /\bpanasonic\b/i, path: "/images/logos/panasonic.svg" },
+  { pattern: /\bsgmw\b|\bwuling\b/i, path: "/images/logos/sgmw.svg" },
+];
+
 export function resolveLocalCompanyLogo(
-  companyName: string | null | undefined
+  companyName: string | null | undefined,
+  includeFallback = false
 ): string | null {
   const clean = decodeHtmlEntities(companyName || "").trim();
   if (!clean) return null;
   for (const entry of COMPANY_LOGO_OVERRIDES) {
     if (entry.pattern.test(clean)) return entry.path;
+  }
+  if (includeFallback) {
+    for (const entry of FALLBACK_LOCAL_LOGOS) {
+      if (entry.pattern.test(clean)) return entry.path;
+    }
   }
   return null;
 }
@@ -149,11 +168,13 @@ export function resolveCompanyLogo(
   logoUrl: string | null | undefined,
   companyName?: string | null
 ): string | null {
-  const localOverride = resolveLocalCompanyLogo(companyName);
+  const localOverride = resolveLocalCompanyLogo(companyName, false);
   if (localOverride) return localOverride;
 
   const trimmed = (logoUrl || "").trim();
-  if (!trimmed) return null;
+  if (!trimmed) {
+    return resolveLocalCompanyLogo(companyName, true);
+  }
   if (trimmed.startsWith("/")) return trimmed;
   try {
     const parsed = new URL(trimmed);
@@ -164,9 +185,9 @@ export function resolveCompanyLogo(
       return parsed.href;
     }
   } catch {
-    return null;
+    return resolveLocalCompanyLogo(companyName, true);
   }
-  return null;
+  return resolveLocalCompanyLogo(companyName, true);
 }
 
 export function resolveNewsThumbnail(
