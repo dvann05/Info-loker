@@ -1,4 +1,4 @@
-import { getAllMergedNews } from "../lib/news";
+import { getAllMergedNews, isIndexableNewsArticle } from "../lib/news";
 import { SITE_URL, getNewsDetailPath, toIsoOrUndefined } from "../lib/seo";
 
 export const prerender = true;
@@ -18,7 +18,7 @@ export async function GET() {
 
   let articles: Awaited<ReturnType<typeof getAllMergedNews>>;
   try {
-    articles = await getAllMergedNews();
+    articles = (await getAllMergedNews(true)).filter(isIndexableNewsArticle);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("Gagal mengambil data untuk news-sitemap:", message);

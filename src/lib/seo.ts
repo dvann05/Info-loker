@@ -178,6 +178,7 @@ export interface JobSchemaInput {
   benefits?: string | null;
   salary_min?: number | string | null;
   salary_max?: number | string | null;
+  apply_url?: string | null;
   published_at?: string | null;
   deadline?: string | null;
 }
@@ -269,23 +270,39 @@ export function buildJobPostingJsonLd(job: JobSchemaInput): Record<string, unkno
     datePosted = new Date(validMs).toISOString();
   }
 
-  const descParts: string[] = [];
+  const escapeHtml = (value: string): string =>
+    value
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const htmlParts: string[] = [];
   const mainDesc = decodeHtmlEntities(job.description || "").replace(/\\n/g, "\n").trim();
   if (mainDesc) {
-    descParts.push(mainDesc);
+    const paragraphs = mainDesc
+      .split(/\n{2,}/)
+      .map((p) => p.replace(/\n/g, "<br />").trim())
+      .filter(Boolean);
+    for (const p of paragraphs) {
+      htmlParts.push(`<p>${escapeHtml(p).replace(/&lt;br \/&gt;/g, "<br />")}</p>`);
+    }
   }
   const reqList = Array.isArray(job.requirements)
     ? job.requirements.map((item) => decodeHtmlEntities(item).trim()).filter(Boolean)
     : [];
   if (reqList.length > 0) {
-    descParts.push(`Persyaratan:\n- ${reqList.join("\n- ")}`);
+    htmlParts.push(
+      `<h3>Persyaratan &amp; Keahlian</h3><ul>${reqList.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+    );
   }
   if (job.benefits && job.benefits.trim()) {
-    descParts.push(`Benefit:\n${decodeHtmlEntities(job.benefits).trim()}`);
+    htmlParts.push(`<h3>Benefit &amp; Fasilitas</h3><p>${escapeHtml(decodeHtmlEntities(job.benefits).trim())}</p>`);
   }
   const jobTitle = decodeHtmlEntities(job.title || "Lowongan Kerja").replace(/\s+/g, " ").trim();
   const companyName = decodeHtmlEntities(job.company_name || "Perusahaan").replace(/\s+/g, " ").trim();
-  const fullDescription = descParts.join("\n\n") || `Informasi lowongan kerja ${jobTitle} di ${companyName}.`;
+  const fullDescription =
+    htmlParts.join("") || `<p>Informasi lowongan kerja ${escapeHtml(jobTitle)} di ${escapeHtml(companyName)}.</p>`;
 
   const logoUrl = toRasterImageUrl(job.company_logo);
 
@@ -320,6 +337,7 @@ export function buildJobPostingJsonLd(job: JobSchemaInput): Record<string, unkno
     datePosted,
     validThrough,
     employmentType: mapEmploymentType(job.employment_type),
+    directApply: Boolean(job.apply_url),
     hiringOrganization: {
       "@type": "Organization",
       name: companyName,

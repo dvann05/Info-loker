@@ -1,5 +1,5 @@
 import { supabase } from "../lib/supabase";
-import { getAllMergedNews } from "../lib/news";
+import { getAllMergedNews, isIndexableNewsArticle } from "../lib/news";
 import { JOB_CATEGORIES, fetchAllActiveJobs, groupJobsByCity } from "../lib/job-taxonomies";
 import {
   SITE_URL,
@@ -51,7 +51,7 @@ export async function GET() {
         .order("published_at", { ascending: false })
         .order("slug", { ascending: true })
         .limit(25),
-      getAllMergedNews(),
+      getAllMergedNews(true),
       fetchAllActiveJobs(),
     ]);
 
@@ -61,7 +61,10 @@ export async function GET() {
       );
     }
 
-    latestNews = mergedNews.slice(0, 15).map((n) => ({
+    latestNews = mergedNews
+      .filter(isIndexableNewsArticle)
+      .slice(0, 15)
+      .map((n) => ({
       slug: n.slug,
       title: n.title,
       excerpt: n.excerpt,

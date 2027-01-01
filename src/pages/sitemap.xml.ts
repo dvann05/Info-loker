@@ -1,4 +1,4 @@
-import { getAllMergedNews } from "../lib/news";
+import { getAllMergedNews, isIndexableNewsArticle } from "../lib/news";
 import { JOB_CATEGORIES, fetchAllActiveJobs, groupJobsByCity } from "../lib/job-taxonomies";
 import {
   SITE_URL,
@@ -46,11 +46,14 @@ export async function GET() {
     // Filter disinkronkan persis dengan src/pages/lowongan/[slug].astro agar tidak ada URL 404 di sitemap
     validJobs = await fetchAllActiveJobs();
 
-    validNews = (await getAllMergedNews()).map((item) => ({
-      slug: item.slug,
-      published_at: item.published_at,
-      updated_at: item.updated_at,
-    }));
+    // Hanya sertakan artikel berita berkualitas & layak indeks (bukan stub tipis sindikasi)
+    validNews = (await getAllMergedNews(true))
+      .filter(isIndexableNewsArticle)
+      .map((item) => ({
+        slug: item.slug,
+        published_at: item.published_at,
+        updated_at: item.updated_at,
+      }));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("Gagal mengambil data untuk sitemap:", message);
@@ -85,21 +88,6 @@ export async function GET() {
   );
   const latestSiteMod = latestIso([latestJobMod, latestNewsMod], buildNowIso);
 
-  const totalJobPages = Math.max(1, Math.ceil(validJobs.length / 18));
-  const totalNewsPages = Math.max(1, Math.ceil(validNews.length / 12));
-
-  const jobPaginationUrls = Array.from({ length: Math.max(0, totalJobPages - 1) }, (_, idx) => ({
-    loc: `${SITE_URL}/lowongan/page/${idx + 2}/`,
-    priority: "0.6",
-    lastmod: latestJobMod,
-  }));
-
-  const newsPaginationUrls = Array.from({ length: Math.max(0, totalNewsPages - 1) }, (_, idx) => ({
-    loc: `${SITE_URL}/berita/page/${idx + 2}/`,
-    priority: "0.6",
-    lastmod: latestNewsMod,
-  }));
-
   const urls: Array<{ loc: string; priority: string; lastmod?: string }> = [
     {
       loc: `${SITE_URL}/`,
@@ -133,13 +121,11 @@ export async function GET() {
     },
     ...categoryUrls,
     ...cityUrls,
-    ...jobPaginationUrls,
     {
       loc: `${SITE_URL}/berita/`,
       priority: "0.9",
       lastmod: latestNewsMod,
     },
-    ...newsPaginationUrls,
     ...validJobs.map((job) => ({
       loc: `${SITE_URL}${getJobDetailPath(job.slug)}`,
       priority: "0.8",

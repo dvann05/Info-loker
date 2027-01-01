@@ -2,7 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import SiteHeader from "../../components/SiteHeader.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
-import { getAllMergedNews, type NewsArticle } from "../../lib/news";
+import { getAllMergedNews, isIndexableNewsArticle, type NewsArticle } from "../../lib/news";
 import {
   DEFAULT_OG_IMAGE,
   SITE_URL,
@@ -27,23 +27,27 @@ export const prerender = true;
 
 export async function getStaticPaths() {
   const allArticles = await getAllMergedNews(true);
+  const indexableArticles = allArticles.filter(isIndexableNewsArticle);
+  const relatedPool = indexableArticles.length >= 4 ? indexableArticles : allArticles;
 
   return allArticles.map((article) => ({
     params: { slug: article.slug },
     props: {
       article,
-      relatedArticles: allArticles
+      isIndexable: isIndexableNewsArticle(article),
+      relatedArticles: relatedPool
         .filter((item) => item.slug !== article.slug && item.category === article.category)
-        .concat(allArticles.filter((item) => item.slug !== article.slug && item.category !== article.category))
+        .concat(relatedPool.filter((item) => item.slug !== article.slug && item.category !== article.category))
         .slice(0, 3),
     },
   }));
 }
 
 const { slug } = Astro.params;
-const { article, relatedArticles } = Astro.props as {
+const { article, relatedArticles, isIndexable = true } = Astro.props as {
   article: NewsArticle;
   relatedArticles: NewsArticle[];
+  isIndexable?: boolean;
 };
 
 const validUrl = (value: string | null) => {
@@ -178,8 +182,8 @@ const articleSchema = article ? {
   inLanguage: "id-ID",
   author: {
     "@type": "Organization",
-    name: article.source_name || "Info Loker Kita",
-    url: `${SITE_URL}/`,
+    name: "Redaksi Info Loker Kita",
+    url: `${SITE_URL}/tentang/`,
   },
   publisher: {
     "@type": "Organization",
@@ -207,6 +211,7 @@ const faqSchema = article ? buildFaqPageJsonLd(extractFaqItemsFromMarkdown(artic
     ogImage={schemaImageUrl}
     ogType="article"
     canonical={canonicalUrl}
+    robots={isIndexable ? "index,follow,max-image-preview:large" : "noindex,follow"}
   >
     <Fragment slot="head">
       {articleSchema && (

@@ -53,7 +53,18 @@ export async function getStaticPaths() {
     })
   );
 
+  const titleCompanyCounts = new Map<string, number>();
+  for (const j of uniqueJobs) {
+    const key = `${decodeHtmlEntities(j.title || "").replace(/\s+/g, " ").trim().toLowerCase()}|${decodeHtmlEntities(j.company_name || "").replace(/\s+/g, " ").trim().toLowerCase()}`;
+    titleCompanyCounts.set(key, (titleCompanyCounts.get(key) || 0) + 1);
+  }
+  const titleCompanySeen = new Map<string, number>();
+
   return uniqueJobs.map((job, idx) => {
+    const key = `${decodeHtmlEntities(job.title || "").replace(/\s+/g, " ").trim().toLowerCase()}|${decodeHtmlEntities(job.company_name || "").replace(/\s+/g, " ").trim().toLowerCase()}`;
+    const dupCount = titleCompanyCounts.get(key) || 1;
+    const dupOrdinal = (titleCompanySeen.get(key) || 0) + 1;
+    titleCompanySeen.set(key, dupOrdinal);
     const relatedJobs: Array<{
       slug: string;
       title: string;
@@ -96,12 +107,12 @@ export async function getStaticPaths() {
 
     return {
       params: { slug: job.slug },
-      props: { job, relatedJobs },
+      props: { job, relatedJobs, dupCount, dupOrdinal },
     };
   });
 }
 
-const { job, relatedJobs = [] } = Astro.props;
+const { job, relatedJobs = [], dupCount = 1, dupOrdinal = 1 } = Astro.props;
 
 const decodedTitle = decodeHtmlEntities(job.title).replace(/\s+/g, " ").trim();
 const decodedCompany = decodeHtmlEntities(job.company_name || "Perusahaan tidak diketahui").replace(/\s+/g, " ").trim();
@@ -112,16 +123,41 @@ const decodedEducation = job.education ? decodeHtmlEntities(job.education).repla
 const decodedExperience = job.experience ? decodeHtmlEntities(job.experience).replace(/\s+/g, " ").trim() : null;
 const decodedBenefits = job.benefits ? decodeHtmlEntities(job.benefits).replace(/\\n/g, "\n").trim() : null;
 
-const title = formatSeoTitle(decodedTitle, decodedCompany || "Info Loker Kita", 60);
+const shortCity = decodeHtmlEntities(job.city || decodedLocation.split(",")[0] || "")
+  .replace(/^(kota|kabupaten|kab\.?)\s+/i, "")
+  .replace(/^(adm\.?|administrasi)\s+/i, "")
+  .trim();
+const disambiguatedMainTitle =
+  dupCount > 1
+    ? `${decodedTitle}${shortCity ? ` (${shortCity})` : ""}${dupOrdinal > 1 ? ` #${dupOrdinal}` : ""}`
+    : decodedTitle;
+const title = formatSeoTitle(disambiguatedMainTitle, decodedCompany || "Info Loker Kita", 60);
 const cleanDescription = decodeHtmlEntities(job.description || `Informasi lowongan ${decodedTitle}.`)
   .replace(/\\n/g, "\n")
   .trim();
-const description = ensureMinMetaDescription(
-  cleanDescription,
-  `Lowongan kerja ${decodedTitle} di ${decodedCompany || "Indonesia"} (${decodedLocation}). Cek syarat dan link pendaftaran resmi di Info Loker Kita.`,
-  155,
-  110
-);
+const requirements = Array.isArray(job.requirements)
+  ? job.requirements.map((item: string) => decodeHtmlEntities(item).trim()).filter(Boolean)
+  : [];
+const hasSalary = job.salary_min != null || job.salary_max != null;
+const salaryText = hasSalary
+  ? `${job.salary_min != null ? `Rp${Number(job.salary_min).toLocaleString("id-ID")}` : ""}${
+      job.salary_min != null && job.salary_max != null ? " – " : ""
+    }${job.salary_max != null ? `Rp${Number(job.salary_max).toLocaleString("id-ID")}` : ""}`
+  : null;
+const isBoilerplateDesc =
+  /^ringkasan lowongan berdasarkan data publik karirhub kemnaker/i.test(cleanDescription) ||
+  cleanDescription.length < 60;
+const customJobSummary = `Lowongan ${decodedTitle} di ${decodedCompany}, penempatan ${decodedLocation} (${decodedType}${
+  decodedEducation ? `, min. ${decodedEducation}` : ""
+}${salaryText ? `, gaji ${salaryText}` : ""})${dupOrdinal > 1 ? ` — posisi #${dupOrdinal}` : ""}. Cek syarat & link pendaftaran resmi di Info Loker Kita.`;
+const description = isBoilerplateDesc
+  ? ensureMinMetaDescription(customJobSummary, "Info lowongan kerja resmi bebas biaya di Info Loker Kita.", 155, 110)
+  : ensureMinMetaDescription(
+      dupOrdinal > 1 ? `${decodedTitle} (${decodedLocation}, #${dupOrdinal}) — ${cleanDescription}` : cleanDescription,
+      `Lowongan kerja ${decodedTitle} di ${decodedCompany || "Indonesia"} (${decodedLocation}). Cek syarat dan link pendaftaran resmi di Info Loker Kita.`,
+      155,
+      110
+    );
 
 const detailPath = getJobDetailPath(job.slug);
 const canonicalUrl = `${SITE_URL}${detailPath}`;
@@ -141,15 +177,6 @@ const breadcrumbSchema = buildBreadcrumbJsonLd([
 const jsonLd = serializeJsonLd(jobSchema);
 const breadcrumbJsonLd = serializeJsonLd(breadcrumbSchema);
 const applyUrl = job.apply_url || job.source_url;
-const requirements = Array.isArray(job.requirements)
-  ? job.requirements.map((item: string) => decodeHtmlEntities(item).trim()).filter(Boolean)
-  : [];
-const hasSalary = job.salary_min != null || job.salary_max != null;
-const salaryText = hasSalary
-  ? `${job.salary_min != null ? `Rp${Number(job.salary_min).toLocaleString("id-ID")}` : ""}${
-      job.salary_min != null && job.salary_max != null ? " – " : ""
-    }${job.salary_max != null ? `Rp${Number(job.salary_max).toLocaleString("id-ID")}` : ""}`
-  : null;
 const initials = getCompanyInitials(decodedCompany);
 const logoTone = getCompanyLogoTone(decodedCompany);
 const detailLogoSrc = resolveCompanyLogo(job.company_logo, decodedCompany);
