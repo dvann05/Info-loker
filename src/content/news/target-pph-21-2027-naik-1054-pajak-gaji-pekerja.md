@@ -22,7 +22,7 @@ Dengan demikian, kenaikan target PPh 21 tidak dengan sendirinya mengubah tarif a
 
 ## Bagaimana dengan insentif pajak pekerja?
 
-Pemberitaan Bisnis.com menyebut pemerintah juga menyiapkan insentif PPh Pasal 21 Ditanggung Pemerintah untuk kelompok pekerja tertentu pada 2027. Pemerintah disebut memperluas cakupan insentif hingga sekitar 7,5 juta pekerja. Penerima dan persyaratannya tetap harus mengikuti ketentuan resmi yang diterbitkan pemerintah.
+Pemberitaan Bisnis.com menyebut pemerintah juga menyiapkan insentif PPh Pasal 21 Ditanggung Pemerintah untuk kelompok pekerja tertentu pada 2027. Pemerintah disebut memperluas cakupan insentif hingga sekitar 7,5 juta pekerja. Penerima dan persyaratannya tetap harus mengikuti ketentuan resmi yang diterbitkan pemerintah—simak perkembangan terbarunya di [Status PMK PPh 21 DTP 2027 Gaji di Bawah Rp10 Juta](/berita/pph-21-dtp-2027-gaji-dibawah-10-juta-bebas-pajak-status-pmk/).
 
 Karena itu, pekerja tidak sebaiknya menyimpulkan bahwa take-home pay pasti turun hanya dari angka target penerimaan. Dampak pada slip gaji bergantung pada penghasilan, status, komponen tunjangan, dan apakah pekerja memenuhi syarat fasilitas pajak.
 

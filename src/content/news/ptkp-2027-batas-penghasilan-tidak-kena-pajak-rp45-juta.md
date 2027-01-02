@@ -38,6 +38,7 @@ Kenaikan PTKP bukan berarti semua pekerja otomatis menerima tambahan gaji bersih
 - Jangan mengubah data penggajian hanya berdasarkan kabar atau unggahan media sosial.
 - Pantau peraturan resmi Kementerian Keuangan dan DJP jika ada keputusan baru.
 - Periksa status perkawinan dan jumlah tanggungan yang tercatat dalam administrasi pajak.
+- Pahami pula perbedaan batas PTKP dengan wacana insentif pajak gaji pada ulasan terbaru [Gaji di Bawah Rp10 Juta Bebas Pajak 2027 & Status PMK PPh 21 DTP](/berita/pph-21-dtp-2027-gaji-dibawah-10-juta-bebas-pajak-status-pmk/).
 
 
 ## Bagaimana PTKP memengaruhi perhitungan pajak?

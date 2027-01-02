@@ -5,7 +5,7 @@ category: "BBM & Energi"
 source_name: "ANTARA News dan iNews"
 source_url: "https://sumbar.antaranews.com/berita/797087/menko-bahlil--tidak-ada-kenaikan-harga-bbm-hingga-akhir-tahun"
 published_at: "2026-12-24T16:00:00+07:00"
-updated_at: "2026-12-24T16:00:00+07:00"
+updated_at: "2027-01-02T16:00:00+07:00"
 image_url: "/images/berita/harga-bbm-januari-2027-belum-diputuskan-pemerintah.webp"
 image_alt: "Informasi harga BBM Januari 2027, Pertalite, Solar subsidi, dan Pertamax di SPBU Pertamina"
 slug: "harga-bbm-januari-2027-belum-diputuskan-pemerintah"
@@ -14,6 +14,8 @@ slug: "harga-bbm-januari-2027-belum-diputuskan-pemerintah"
 # Harga BBM Januari 2027: Pertalite Naik atau Tetap? Ini Faktanya
 
 **Harga BBM Januari 2027 masih menjadi perhatian masyarakat menjelang pergantian tahun.** Banyak pengguna kendaraan mencari kepastian apakah harga Pertalite, Solar subsidi, dan BBM nonsubsidi seperti Pertamax akan naik mulai 1 Januari 2027.
+
+> **Pembaruan Resmi (1–2 Januari 2027):** PT Pertamina (Persero), Shell, BP-AKR, dan Vivo resmi tidak menaikkan harga BBM per 1 Januari 2027. Lihat tabel perbandingan lengkap seluruh SPBU dan simulasi biaya bensin bulanan di [Daftar Harga BBM Resmi 1 Januari 2027: Pertamina, Shell, BP, dan Vivo](/berita/daftar-harga-bbm-pertamina-shell-bp-vivo-januari-2027/). Selain BBM, cek juga kepastian [Tarif Listrik PLN Januari–Maret 2027 (13 Golongan Non-Subsidi)](/berita/tarif-listrik-pln-januari-maret-2027-daftar-13-golongan/).
 
 Hingga Kamis, 24 Desember 2026, belum ada pengumuman resmi pemerintah yang menetapkan kenaikan harga BBM subsidi pada 1 Januari 2027. Pemerintah masih mengkaji kebijakan energi untuk tahun depan. Karena itu, kabar bahwa Pertalite pasti naik pada Januari 2027 belum bisa dianggap sebagai keputusan resmi.
 
